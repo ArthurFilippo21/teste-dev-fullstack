@@ -15,5 +15,6 @@ export function localParaInstante(local: string, fuso: string): Date {
   if (data.toFormat(FORMATO_LOCAL) !== local) {
     throw new HorarioInvalido('Esse horário não existe no fuso do observatório');
   }
-  return data.toJSDate();
+  // Na volta ao horário normal, a mesma hora acontece duas vezes: vale a primeira.
+  return new Date(Math.min(...data.getPossibleOffsets().map((d) => d.toMillis())));
 }
