@@ -2,7 +2,8 @@
   "name": "ceu-remoto",
   "private": true,
   "engines": { "node": ">=22" },
-  "workspaces": ["api"],
+  "workspaces": ["api", "web"],
+  "overrides": { "@types/node": "^24" },
   "scripts": {
     "db": "docker compose up -d --wait db",
     "test": "npm run db && npm test --workspaces"
