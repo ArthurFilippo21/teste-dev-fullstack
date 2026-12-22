@@ -11,6 +11,7 @@
     "emitDecoratorMetadata": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "isolatedModules": true,
     "outDir": "dist",
     "rootDir": "."
   },
