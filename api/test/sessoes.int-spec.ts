@@ -50,12 +50,23 @@ describe('POST /sessoes', () => {
     ['preço enorme', { precoHoraCentavos: 3_000_000_000 }, 'precoHoraCentavos'],
     ['alvo em branco', { alvo: '   ' }, 'alvo'],
     ['alvo com byte nulo', { alvo: 'a\u0000b' }, 'alvo'],
+    ['alvo com Unicode inválido', { alvo: '\ud800' }, 'alvo'],
     ['observatório inexistente', { observatorioId: randomUUID() }, 'observatorioId'],
     ['campo desconhecido', { astronomoId: randomUUID() }, 'astronomoId'],
   ])('recusa %s apontando o campo', async (_nome, mudanca, campo) => {
     const res = await criar({ ...valida, ...mudanca }).expect(400);
     expect(res.body.codigo).toBe('VALIDACAO');
     expect(Object.keys(res.body.campos)).toEqual([campo]);
+  });
+});
+
+describe('constraints do banco, sem passar pela validação da API', () => {
+  it.each([
+    ['sessoes_fim_depois_inicio', '2027-01-10T20:00:00Z', {}],
+    ['sessoes_lugares_min', '2027-01-10T22:00:00Z', { lugares: 0 }],
+    ['sessoes_preco_positivo', '2027-01-10T22:00:00Z', { precoHoraCentavos: 0 }],
+  ])('%s', async (constraint, fim, dados) => {
+    await expect(api.criarSessao('2027-01-10T20:00:00Z', fim, dados)).rejects.toThrow(constraint);
   });
 });
 
@@ -101,6 +112,7 @@ describe('GET /sessoes', () => {
     ['pagina', { pagina: 'abc' }],
     ['de', { de: 'ontem' }],
     ['de', { de: '2027-01-10' }],
+    ['de', { de: '2027-02-30T00:00:00Z' }],
     ['ate', { de: PERIODO.ate, ate: PERIODO.de }],
   ])('recusa %s inválido: %j', async (campo, query) => {
     const res = await listar(query).expect(400);

@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateBy } from 'class-validator';
+import { DateTime } from 'luxon';
 
 /** Instante ISO 8601 com offset ("Z" ou "-05:00"): sem offset, o período dependeria do fuso do servidor. */
 const EhInstante = () =>
@@ -10,7 +11,7 @@ const EhInstante = () =>
         validate: (v: unknown) =>
           typeof v === 'string' &&
           /^[12]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(v) &&
-          !Number.isNaN(Date.parse(v)),
+          DateTime.fromISO(v).isValid, // Date.parse aceitaria 30 de fevereiro
       },
     },
     { message: 'Use data e hora ISO 8601 com fuso, ex.: 2026-12-22T00:00:00Z' },
@@ -40,7 +41,7 @@ export class CriarSessaoDto {
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @MaxLength(120, { message: 'Use até 120 caracteres' })
-  @Matches(/^\P{Cc}+$/u, { message: 'Informe o alvo' })
+  @Matches(/^[^\p{Cc}\p{Cs}]+$/u, { message: 'Informe o alvo' })
   @IsString({ message: 'Informe o alvo' })
   alvo: string;
 
