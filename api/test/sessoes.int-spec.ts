@@ -33,6 +33,7 @@ describe('POST /sessoes', () => {
       inicio: '2027-03-14T03:00:00.000Z', // UTC-5
       fim: '2027-03-14T10:00:00.000Z', // UTC-4: 7 horas reais
       lugaresOcupados: 0,
+      valorCentavos: 14000, // o total que a pessoa vê antes de reservar
     });
   });
 

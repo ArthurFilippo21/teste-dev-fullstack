@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { type Campos, erroValidacao } from '../comum/erros';
 import { PrismaService } from '../comum/prisma.service';
 import { HorarioInvalido, localParaInstante } from '../dominio/horario';
+import { calcularValorCentavos } from '../dominio/valor';
 import { type CriarSessaoDto, ehDataSimples, type ListarSessoesDto } from './sessoes.dto';
 
 const POR_PAGINA = 10;
@@ -31,6 +32,7 @@ type SessaoSelecionada = Prisma.SessaoGetPayload<{ select: ReturnType<typeof sel
 
 const paraResposta = ({ _count, reservas, ...sessao }: SessaoSelecionada) => ({
   ...sessao,
+  valorCentavos: calcularValorCentavos(sessao.inicio, sessao.fim, sessao.precoHoraCentavos),
   lugaresOcupados: _count.reservas,
   minhaReservaId: reservas[0]?.id ?? null,
 });
