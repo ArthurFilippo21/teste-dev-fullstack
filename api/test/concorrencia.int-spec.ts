@@ -35,9 +35,9 @@ describe('reservas simultâneas', () => {
     expect(await ativas()).toBe(1);
   });
 
-  // Sem o lock do astrônomo, estes INSERTs podem esperar uns pelos outros e o Postgres aborta um deles
-  // por deadlock (40P01), que viraria 500 em vez de 409.
-  it('mesmo astrônomo em oito sessões sobrepostas: uma 201 e sete 409, sem deadlock', async () => {
+  // Sem o lock do astrônomo, estes INSERTs podem terminar em deadlock (500), mas só às vezes.
+  // Quem acusa a falta do lock com segurança é o clique duplo em sessão de 1 lugar, mais abaixo.
+  it('mesmo astrônomo em oito sessões sobrepostas: uma 201 e sete 409', async () => {
     const { auth } = await api.criarUsuario();
     const sessoes = await Promise.all(
       Array.from({ length: 8 }, () => api.criarSessao('2035-01-10T20:00:00Z', '2035-01-11T02:00:00Z')),

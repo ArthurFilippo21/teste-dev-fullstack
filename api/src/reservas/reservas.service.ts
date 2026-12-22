@@ -121,7 +121,7 @@ export class ReservasService {
     return reserva;
   }
 
-  /** Idempotente: cancelar de novo devolve a reserva como está, com a data do primeiro cancelamento. */
+  /** Idempotente até a sessão terminar: cancelar de novo devolve a reserva como está, com a data do primeiro cancelamento. */
   async cancelar(id: string, usuario: Usuario) {
     const { sessao } = await this.buscar(id, usuario);
     if (jaEncerrou(sessao)) throw sessaoEncerrada();

@@ -89,6 +89,14 @@ describe('sessão encerrada', () => {
   });
 });
 
+it('sessão em andamento ainda aceita reserva e cancelamento', async () => {
+  const { auth } = await api.criarUsuario();
+  const daquiA = (horas: number) => new Date(Date.now() + horas * 3_600_000).toISOString();
+  const sessao = await api.criarSessao(daquiA(-1), daquiA(1));
+  const { body } = await reservar(sessao.id, auth).expect(201);
+  await post(`/reservas/${body.id}/cancelar`, auth).expect(200);
+});
+
 describe('permissões', () => {
   async function reservaDeOutro() {
     const [a, b] = [await api.criarUsuario(), await api.criarUsuario()];
