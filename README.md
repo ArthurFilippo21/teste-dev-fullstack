@@ -27,6 +27,21 @@ Os valores do `.env.example` são públicos e servem só para rodar na sua máqu
 
 As portas (5440, 3333 e 5180) mudam no `.env`. Se mudar a da API ou a da web, ajuste também `VITE_API_URL` ou `CORS_ORIGEM`.
 
+## Estrutura
+
+```
+api/prisma/       schema, migrations (com as regras no banco) e seed
+api/src/dominio/  contas puras de valor e de horário, sem banco nem HTTP
+api/src/comum/    erros com código, conexão com o banco e variáveis de ambiente
+api/src/<área>/   auth, sessoes, reservas e observatorios: a rota valida, o service decide
+api/test/         integração com PostgreSQL real
+web/src/paginas/      uma por tela, com o teste ao lado
+web/src/componentes/  o que as telas compartilham
+web/src/consultas.ts  leitura, gravação e atualização das listas (TanStack Query)
+```
+
+A regra fica o mais perto possível do dado: o banco garante, a API traduz e a tela explica.
+
 ## Regras no banco
 
 As duas regras críticas são garantidas pelo PostgreSQL, com qualquer número de requisições simultâneas e para qualquer programa que grave no banco:
