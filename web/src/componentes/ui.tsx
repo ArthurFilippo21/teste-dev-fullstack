@@ -64,7 +64,7 @@ type AvisoProps = { tipo: 'erro' | 'sucesso'; focar?: boolean; children: ReactNo
 // Fora do componente para ser estável: o React só a chama ao montar, não a cada render.
 const receberFoco = (elemento: HTMLElement | null) => elemento?.focus();
 
-/** `focar`: use quando o aviso toma o lugar do botão clicado, para o teclado não perder a posição. */
+/** `focar`: use quando o botão clicado some ou fica desabilitado, para o teclado não perder a posição. */
 export function Aviso({ tipo, focar, children }: AvisoProps) {
   const erro = tipo === 'erro';
   return (
@@ -72,7 +72,7 @@ export function Aviso({ tipo, focar, children }: AvisoProps) {
       ref={focar ? receberFoco : undefined}
       tabIndex={focar ? -1 : undefined}
       role={erro ? 'alert' : 'status'}
-      className={`border-l-4 bg-superficie px-3 py-2 ${erro ? 'border-alerta text-alerta' : 'border-osso text-osso'}`}
+      className={`border-l-4 bg-superficie px-3 py-2 wrap-anywhere ${erro ? 'border-alerta text-alerta' : 'border-osso text-osso'}`}
     >
       {children}
     </p>

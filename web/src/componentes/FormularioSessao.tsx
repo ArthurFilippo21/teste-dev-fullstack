@@ -117,7 +117,7 @@ export function FormularioSessao() {
         <Campo rotulo="Lugares" inputMode="numeric" {...campo('lugares')} />
         <Campo rotulo="Preço por hora (US$)" inputMode="decimal" {...campo('precoHoraCentavos')} />
       </div>
-      {criar.isError && !errosNosCampos && <Aviso tipo="erro">{fraseDoErro(criar.error)}</Aviso>}
+      {criar.isError && !errosNosCampos && <Aviso tipo="erro" focar>{fraseDoErro(criar.error)}</Aviso>}
       {criar.isSuccess && (
         <Aviso tipo="sucesso">
           Sessão criada: {criar.data.alvo},{' '}

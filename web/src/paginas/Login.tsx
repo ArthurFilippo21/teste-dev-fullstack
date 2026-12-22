@@ -27,16 +27,16 @@ export function Login() {
           Céu Remoto
         </p>
       </div>
-      <div className="mx-auto w-full max-w-md lg:self-center px-4 py-10 sm:px-6">
+      <div className="mx-auto w-full max-w-md px-4 py-10 sm:px-6 lg:self-center">
         <Titulo>Entrar</Titulo>
         <p className="-mt-4 mb-8 text-suave">Reserve seu lugar em telescópios do mundo todo, sem sair de casa.</p>
         <form onSubmit={enviar} className="space-y-5">
-        <Campo id="email" name="email" type="email" spellCheck={false} rotulo="E-mail" autoComplete="username" required />
-        <Campo id="senha" name="senha" type="password" rotulo="Senha" autoComplete="current-password" required />
-        {entrar.isError && <Aviso tipo="erro">{fraseDoErro(entrar.error)}</Aviso>}
-        <Botao type="submit" disabled={entrar.isPending} className="w-full">
-          {entrar.isPending ? 'Entrando…' : 'Entrar'}
-        </Botao>
+          <Campo id="email" name="email" type="email" spellCheck={false} rotulo="E-mail" autoComplete="username" required />
+          <Campo id="senha" name="senha" type="password" rotulo="Senha" autoComplete="current-password" required />
+          {entrar.isError && <Aviso tipo="erro" focar>{fraseDoErro(entrar.error)}</Aviso>}
+          <Botao type="submit" disabled={entrar.isPending} className="w-full">
+            {entrar.isPending ? 'Entrando…' : 'Entrar'}
+          </Botao>
         </form>
       </div>
     </main>

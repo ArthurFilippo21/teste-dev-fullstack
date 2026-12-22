@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
 import { abrir, pagina, reserva, sessao } from '../teste/ajuda';
 import { servidor, url } from '../teste/servidor';
@@ -16,6 +16,7 @@ beforeEach(() => {
     http.get(url('/sessoes'), () => HttpResponse.json(pagina([sessao()]))),
     http.post(url('/sessoes'), async ({ request }) => {
       enviados.push(await request.json());
+      await delay(50);
       return resposta();
     }),
   );
@@ -49,6 +50,14 @@ it('envia o horário local como digitado e o preço em centavos', async () => {
       precoHoraCentavos: 2345,
     },
   ]);
+});
+
+it('clique duplo em "Criar sessão" envia uma vez só', async () => {
+  const usuario = abrir('/painel', 'ORGANIZADOR');
+  await preencher(usuario);
+  await usuario.dblClick(screen.getByRole('button', { name: 'Criar sessão' }));
+  await screen.findByRole('status');
+  expect(enviados).toHaveLength(1);
 });
 
 it('valida no navegador, com cada erro ligado ao seu campo, sem chamar a API', async () => {

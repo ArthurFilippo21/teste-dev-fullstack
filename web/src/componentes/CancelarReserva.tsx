@@ -12,7 +12,7 @@ export function CancelarReserva({ reserva, de, cancelar }: Props) {
   const idTitulo = useId();
 
   function abrir() {
-    cancelar.reset();
+    if (!cancelar.isPending) cancelar.reset(); // no meio do envio, reabilitaria o botão
     dialogo.current?.showModal();
   }
 
@@ -31,11 +31,11 @@ export function CancelarReserva({ reserva, de, cancelar }: Props) {
           <h2 id={idTitulo} className="text-xl font-bold">
             Cancelar esta reserva?
           </h2>
-          <p>
+          <p className="wrap-anywhere">
             {de && `${de}, `}
             {reserva.sessao.alvo}. O lugar fica livre para outra pessoa.
           </p>
-          {cancelar.isError && <Aviso tipo="erro">{fraseDoErro(cancelar.error)}</Aviso>}
+          {cancelar.isError && <Aviso tipo="erro" focar>{fraseDoErro(cancelar.error)}</Aviso>}
           <div className="flex flex-wrap gap-3">
             <Botao variante="secundario" onClick={() => dialogo.current?.close()}>
               Voltar

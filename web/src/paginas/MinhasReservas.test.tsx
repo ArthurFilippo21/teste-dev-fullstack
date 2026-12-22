@@ -44,6 +44,19 @@ it('só cancela depois da confirmação, sem envio duplicado', async () => {
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Cancelar reserva/ })).not.toBeInTheDocument());
 });
 
+it('fechar e reabrir a confirmação não permite um segundo envio', async () => {
+  servidor.use(
+    http.get(url('/me/reservas'), () => HttpResponse.json([reserva()])),
+    http.post(url('/reservas/r1/cancelar'), () => delay('infinite')),
+  );
+  const usuario = abrir('/minhas-reservas', 'ASTRONOMO');
+  await usuario.click(await screen.findByRole('button', { name: /^Cancelar reserva/ }));
+  await usuario.click(screen.getByRole('button', { name: 'Sim, cancelar' }));
+  await usuario.click(screen.getByRole('button', { name: 'Voltar' }));
+  await usuario.click(screen.getByRole('button', { name: /^Cancelar reserva/ }));
+  expect(screen.getByRole('button', { name: 'Cancelando…' })).toBeDisabled();
+});
+
 it('mostra a falha do cancelamento dentro da confirmação', async () => {
   servidor.use(
     http.get(url('/me/reservas'), () => HttpResponse.json([reserva()])),

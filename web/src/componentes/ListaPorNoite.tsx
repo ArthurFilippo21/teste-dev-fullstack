@@ -13,9 +13,11 @@ export function ListaPorNoite({ sessoes, titulo: Titulo, children }: Props) {
     const noite = noiteDe(sessao.inicio, sessao.observatorio.fuso);
     noites.set(noite, [...(noites.get(noite) ?? []), sessao]);
   }
+  // A lista vem por instante; com fusos diferentes, a noite local pode sair de ordem.
+  const emOrdem = [...noites].sort(([a], [b]) => a.localeCompare(b));
   return (
     <div className="@container space-y-10">
-      {[...noites].map(([noite, daNoite]) => (
+      {emOrdem.map(([noite, daNoite]) => (
         <section key={noite} aria-labelledby={`noite-${noite}`}>
           <Titulo id={`noite-${noite}`} className="mb-3 text-lg font-bold">
             {formatarNoite(noite)}

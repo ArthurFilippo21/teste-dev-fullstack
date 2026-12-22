@@ -56,7 +56,7 @@ function SessaoReservavel({ sessao }: { sessao: Sessao }) {
           {livres} de {sessao.lugares} {sessao.lugares === 1 ? 'lugar livre' : 'lugares livres'}
         </p>
       </div>
-      {reservar.isError && !reservada && <Aviso tipo="erro">{fraseDoErro(reservar.error)}</Aviso>}
+      {reservar.isError && !reservada && <Aviso tipo="erro" focar>{fraseDoErro(reservar.error)}</Aviso>}
       {reservar.isSuccess && (
         <Aviso tipo="sucesso" focar>
           Reserva feita. Valor: {formatarDolar(reservar.data.valorCentavos)}

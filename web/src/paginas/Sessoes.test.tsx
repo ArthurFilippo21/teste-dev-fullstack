@@ -25,6 +25,7 @@ it.each([
 
   expect(screen.getByRole('button', { name: /Reservando/ })).toBeDisabled();
   expect(await screen.findByRole('alert')).toHaveTextContent(frase);
+  expect(screen.getByRole('alert')).toHaveFocus(); // o botão desabilitado perdeu o foco
   expect(screen.queryByText(codigo)).not.toBeInTheDocument();
   expect(await botaoReservar()).toBeEnabled();
 });
@@ -76,6 +77,22 @@ it('mostra observatório, preço e o horário local do observatório', async () 
   expect(cartao.getByText('10/12/2035 22:00 → 11/12/2035 06:00')).toBeVisible();
   expect(cartao.getByText(/US\$\s20,00/)).toBeVisible();
   expect(cartao.getByText(/US\$\s160,00/)).toBeVisible(); // o total, antes de reservar
+});
+
+it('agrupa pela noite de cada observatório, em ordem', async () => {
+  const canary = { id: 'o2', nome: 'Observatório Ilha Vermelha', fuso: 'Atlantic/Canary' };
+  servidor.use(
+    listar(
+      sessao({ id: 'a', inicio: '2035-01-20T12:30:00Z', fim: '2035-01-20T13:30:00Z', observatorio: canary }),
+      sessao({ id: 'b', inicio: '2035-01-20T14:00:00Z', fim: '2035-01-20T15:00:00Z' }), // 09:00 em Nova York
+    ),
+  );
+  abrir('/sessoes', 'ASTRONOMO');
+  const noites = await screen.findAllByRole('heading', { name: /^Noite de/ });
+  expect(noites.map((n) => n.textContent)).toEqual([
+    'Noite de sexta-feira, 19 de janeiro',
+    'Noite de sábado, 20 de janeiro',
+  ]);
 });
 
 it('sessão lotada não oferece reserva', async () => {
