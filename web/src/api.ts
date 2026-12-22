@@ -11,6 +11,7 @@ export type Sessao = {
   lugares: number;
   lugaresOcupados: number;
   precoHoraCentavos: number;
+  valorCentavos: number;
   observatorio: Observatorio;
   minhaReservaId: string | null;
 };

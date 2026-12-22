@@ -44,6 +44,8 @@ export function Sessoes() {
 
 function CartaoSessao({ sessao }: { sessao: Sessao }) {
   const reservar = useReservar();
+  // Vale a resposta da reserva, mesmo que a atualização da lista tenha falhado.
+  const reservada = sessao.minhaReservaId !== null || reservar.isSuccess;
   const livres = sessao.lugares - sessao.lugaresOcupados;
 
   return (
@@ -53,15 +55,16 @@ function CartaoSessao({ sessao }: { sessao: Sessao }) {
         {livres} de {sessao.lugares} lugares livres
       </p>
       <p>
-        <strong>{formatarDolar(sessao.precoHoraCentavos)}</strong> por hora
+        <strong>{formatarDolar(sessao.valorCentavos)}</strong> no total
       </p>
-      {reservar.isError && !sessao.minhaReservaId && <Aviso tipo="erro">{fraseDoErro(reservar.error)}</Aviso>}
-      {reservar.isSuccess && sessao.minhaReservaId && (
+      <p>{formatarDolar(sessao.precoHoraCentavos)} por hora      </p>
+      {reservar.isError && !reservada && <Aviso tipo="erro">{fraseDoErro(reservar.error)}</Aviso>}
+      {reservar.isSuccess && (
         <Aviso tipo="sucesso" focar>
           Reserva feita. Valor: {formatarDolar(reservar.data.valorCentavos)}
         </Aviso>
       )}
-      {sessao.minhaReservaId ? (
+      {reservada ? (
         <p className="font-medium text-emerald-300">Você já reservou</p>
       ) : (
         <Botao

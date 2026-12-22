@@ -19,11 +19,12 @@ export function abrir(caminho: string, papel?: Papel) {
 export const sessao = (dados: Partial<Sessao> = {}): Sessao => ({
   id: 's1',
   alvo: 'Nebulosa de Órion',
-  inicio: '2026-12-11T03:00:00.000Z',
-  fim: '2026-12-11T11:00:00.000Z',
+  inicio: '2035-12-11T03:00:00.000Z',
+  fim: '2035-12-11T11:00:00.000Z',
   lugares: 3,
   lugaresOcupados: 1,
   precoHoraCentavos: 2000,
+  valorCentavos: 16000,
   observatorio: { id: 'o1', nome: 'Observatório Serra Azul', fuso: 'America/New_York' },
   minhaReservaId: null,
   ...dados,
@@ -32,7 +33,7 @@ export const sessao = (dados: Partial<Sessao> = {}): Sessao => ({
 export const reserva = (dados: Partial<Reserva> = {}): Reserva => ({
   id: 'r1',
   status: 'ATIVA',
-  valorCentavos: 17588,
+  valorCentavos: 16000,
   criadaEm: '2026-12-01T00:00:00.000Z',
   canceladaEm: null,
   sessao: sessao(),

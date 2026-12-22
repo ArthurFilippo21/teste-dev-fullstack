@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
@@ -98,4 +98,30 @@ it('mostra as reservas de uma sessão e cancela qualquer uma', async () => {
   await usuario.click(screen.getByRole('button', { name: /^Cancelar reserva/ }));
   await usuario.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sim, cancelar' }));
   expect(await screen.findByText('Cancelada')).toBeVisible();
+});
+
+it('ano ainda incompleto no filtro não consulta a API nem mostra erro', async () => {
+  const consultas: string[] = [];
+  servidor.use(
+    http.get(url('/sessoes'), ({ request }) => {
+      consultas.push(new URL(request.url).searchParams.get('de')!);
+      return HttpResponse.json(pagina([sessao()]));
+    }),
+  );
+  abrir('/painel', 'ORGANIZADOR');
+  await screen.findByRole('button', { name: /^Ver reservas/ });
+  fireEvent.change(screen.getByLabelText('De'), { target: { value: '0002-12-01' } });
+  fireEvent.change(screen.getByLabelText('De'), { target: { value: '2025-12-01' } });
+  await waitFor(() => expect(consultas.at(-1)).toContain('2025-12-01'));
+  expect(consultas.some((de) => de.startsWith('0002'))).toBe(false);
+});
+
+it('uma nova tentativa apaga o "Sessão criada" anterior', async () => {
+  const usuario = abrir('/painel', 'ORGANIZADOR');
+  await preencher(usuario);
+  await criar(usuario);
+  await screen.findByRole('status');
+  await criar(usuario); // o formulário foi limpo: agora é inválido
+  await screen.findByText('Informe o alvo');
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });

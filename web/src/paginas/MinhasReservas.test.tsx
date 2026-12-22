@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
-import { abrir, reserva } from '../teste/ajuda';
+import { abrir, reserva, sessao } from '../teste/ajuda';
 import { servidor, url } from '../teste/servidor';
 
 const cancelada = () => reserva({ status: 'CANCELADA', canceladaEm: '2026-12-02T00:00:00Z' });
@@ -12,8 +12,8 @@ it('mostra sessão, observatório, horário local e valor', async () => {
   const cartao = within(await screen.findByRole('listitem'));
   expect(cartao.getByRole('heading', { name: 'Nebulosa de Órion' })).toBeVisible();
   expect(cartao.getByText('Observatório Serra Azul')).toBeVisible();
-  expect(cartao.getByText('10/12/2026 22:00 → 11/12/2026 06:00')).toBeVisible();
-  expect(cartao.getByText(/US\$\s175,88/)).toBeVisible();
+  expect(cartao.getByText('10/12/2035 22:00 → 11/12/2035 06:00')).toBeVisible();
+  expect(cartao.getByText(/US\$\s160,00/)).toBeVisible();
 });
 
 it('só cancela depois da confirmação, sem envio duplicado', async () => {
@@ -59,4 +59,12 @@ it('lista vazia explica o que fazer', async () => {
   servidor.use(http.get(url('/me/reservas'), () => HttpResponse.json([])));
   abrir('/minhas-reservas', 'ASTRONOMO');
   expect(await screen.findByText(/Você ainda não tem reservas/)).toBeVisible();
+});
+
+it('sessão encerrada não oferece cancelamento', async () => {
+  const passada = sessao({ inicio: '2020-01-10T20:00:00Z', fim: '2020-01-11T02:00:00Z' });
+  servidor.use(http.get(url('/me/reservas'), () => HttpResponse.json([reserva({ sessao: passada })])));
+  abrir('/minhas-reservas', 'ASTRONOMO');
+  expect(await screen.findByText('Encerrada')).toBeVisible();
+  expect(screen.queryByRole('button', { name: /^Cancelar reserva/ })).not.toBeInTheDocument();
 });

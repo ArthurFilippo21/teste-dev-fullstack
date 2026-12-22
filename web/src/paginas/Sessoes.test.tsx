@@ -46,9 +46,26 @@ it('depois de reservar, atualiza os lugares livres e mostra o valor', async () =
   await usuario.click(await botaoReservar());
 
   expect(await screen.findByText('1 de 3 lugares livres')).toBeVisible();
-  expect(screen.getByRole('status')).toHaveTextContent(/US\$\s175,88/);
+  expect(screen.getByRole('status')).toHaveTextContent(/US\$\s160,00/);
   expect(screen.queryByRole('button', { name: /^Reservar/ })).not.toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveFocus(); // o botão sumiu: o teclado não pode ficar perdido
+});
+
+it('confirma a reserva mesmo que a atualização da lista falhe', async () => {
+  let reservou = false;
+  servidor.use(
+    http.get(url('/sessoes'), () =>
+      reservou ? new HttpResponse(null, { status: 400 }) : HttpResponse.json(pagina([sessao()])),
+    ),
+    http.post(url('/sessoes/s1/reservas'), () => {
+      reservou = true;
+      return HttpResponse.json(reserva(), { status: 201 });
+    }),
+  );
+  const usuario = abrir('/sessoes', 'ASTRONOMO');
+  await usuario.click(await botaoReservar());
+  expect(await screen.findByRole('status')).toHaveTextContent('Reserva feita');
+  expect(screen.queryByRole('button', { name: /^Reservar/ })).not.toBeInTheDocument();
 });
 
 it('mostra observatório, preço e o horário local do observatório', async () => {
@@ -56,8 +73,9 @@ it('mostra observatório, preço e o horário local do observatório', async () 
   abrir('/sessoes', 'ASTRONOMO');
   const cartao = within(await screen.findByRole('listitem'));
   expect(cartao.getByText('Observatório Serra Azul')).toBeVisible();
-  expect(cartao.getByText('10/12/2026 22:00 → 11/12/2026 06:00')).toBeVisible();
+  expect(cartao.getByText('10/12/2035 22:00 → 11/12/2035 06:00')).toBeVisible();
   expect(cartao.getByText(/US\$\s20,00/)).toBeVisible();
+  expect(cartao.getByText(/US\$\s160,00/)).toBeVisible(); // o total, antes de reservar
 });
 
 it('sessão lotada não oferece reserva', async () => {

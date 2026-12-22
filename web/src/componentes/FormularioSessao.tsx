@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ErroApi } from '../api';
@@ -59,7 +60,7 @@ export function FormularioSessao() {
   const erroDe = (nome: NomeDoCampo) => formState.errors[nome]?.message;
   const campo = (nome: NomeDoCampo) => ({ id: nome, erro: erroDe(nome), ...register(nome) });
 
-  const enviar = handleSubmit((dados) =>
+  const validarEEnviar = handleSubmit((dados) =>
     criar.mutate(dados, {
       onSuccess: () => reset(),
       onError: (erro) => {
@@ -73,10 +74,15 @@ export function FormularioSessao() {
     }),
   );
 
+  function enviar(evento: FormEvent) {
+    criar.reset(); // o resultado da tentativa anterior não vale para esta
+    void validarEEnviar(evento);
+  }
+
   const errosNosCampos = criar.error instanceof ErroApi && Object.keys(criar.error.campos).some((c) => c in VAZIO);
 
   return (
-    <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
+    <form onSubmit={enviar} noValidate className="space-y-4">
       <Rotulado id="observatorioId" rotulo="Observatório" erro={erroDe('observatorioId')}>
         <select
           id="observatorioId"

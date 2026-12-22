@@ -17,6 +17,9 @@ const diaIso = (daquiA: number) => new Date(Date.now() + daquiA * DIA_MS).toISOS
 const inicioDoDia = (dia: string) => `${dia}T00:00:00+14:00`;
 const fimDoDia = (dia: string) => `${dia}T23:59:59-12:00`;
 
+// Ao digitar 2027, o campo de data passa por 0002, 0020 e 0202.
+const anoCompleto = (dia: string) => dia === '' || dia >= '1000';
+
 export function Painel() {
   return (
     <>
@@ -39,15 +42,19 @@ export function Painel() {
 
 function ListaSessoes() {
   const [periodo, setPeriodo] = useState(() => ({ de: diaIso(0), ate: diaIso(90) }));
+  const [filtro, setFiltro] = useState(periodo);
   const [pagina, setPagina] = useState(1);
   const consulta = useSessoes({
     pagina,
-    de: periodo.de && inicioDoDia(periodo.de),
-    ate: periodo.ate && fimDoDia(periodo.ate),
+    de: filtro.de && inicioDoDia(filtro.de),
+    ate: filtro.ate && fimDoDia(filtro.ate),
   });
 
   function mudar(parte: Partial<typeof periodo>) {
-    setPeriodo({ ...periodo, ...parte });
+    const novo = { ...periodo, ...parte };
+    setPeriodo(novo);
+    if (!anoCompleto(novo.de) || !anoCompleto(novo.ate)) return;
+    setFiltro(novo);
     setPagina(1);
   }
 
@@ -92,7 +99,7 @@ function SessaoDoPainel({ sessao }: { sessao: Sessao }) {
   const idReservas = useId();
   return (
     <Cartao>
-      <ResumoSessao sessao={sessao} />
+      <ResumoSessao sessao={sessao} nivel="h3" />
       <p>
         {sessao.lugaresOcupados} de {sessao.lugares} lugares ocupados ·{' '}
         <strong>{formatarDolar(sessao.precoHoraCentavos)}</strong> por hora
