@@ -10,7 +10,7 @@ API em NestJS, Prisma e PostgreSQL 16 (`api/`). Web em React, Vite e Tailwind (`
 Precisa de Docker com Compose.
 
 ```bash
-cp -n .env.example .env && docker compose up --build
+cp -n .env.example .env; docker compose up --build
 ```
 
 Sobe banco, API e web, aplica as migrations e cria os dados de exemplo. Abra http://localhost:5180.
