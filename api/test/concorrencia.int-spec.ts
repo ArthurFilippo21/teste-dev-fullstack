@@ -1,0 +1,69 @@
+import { Api, subirApi } from './ajuda';
+
+let api: Api;
+beforeAll(async () => void (api = await subirApi()));
+afterAll(() => api.app.close());
+beforeEach(() => api.limpar());
+
+const reservar = (sessaoId: string, auth: string) =>
+  api.http().post(`/sessoes/${sessaoId}/reservas`).set('Authorization', auth);
+
+/** Dispara tudo ao mesmo tempo e devolve os status ordenados e os códigos de erro. */
+async function disputar(pedidos: ReturnType<typeof reservar>[]) {
+  const respostas = await Promise.all(pedidos);
+  return {
+    status: respostas.map((r) => r.status).sort(),
+    codigos: respostas.filter((r) => r.status !== 201).map((r) => r.body.codigo),
+  };
+}
+
+const ativas = () => api.prisma.reserva.count({ where: { status: 'ATIVA' } });
+
+// Uma corrida pode passar por sorte: repetir dá mais chance de o defeito aparecer.
+const RODADAS = [1, 2, 3, 4, 5];
+
+describe('reservas simultâneas', () => {
+  it.each(RODADAS)('mesmo astrônomo em duas sessões sobrepostas: uma 201 e uma 409 (rodada %i)', async () => {
+    const { auth } = await api.criarUsuario();
+    const a = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z');
+    const b = await api.criarSessao('2027-01-11T01:00:00Z', '2027-01-11T05:00:00Z');
+
+    const { status, codigos } = await disputar([reservar(a.id, auth), reservar(b.id, auth)]);
+
+    expect(status).toEqual([201, 409]);
+    expect(codigos).toEqual(['SOBREPOSICAO']);
+    expect(await ativas()).toBe(1);
+  });
+
+  it.each(RODADAS)('dois astrônomos no último lugar: uma 201 e uma 409 (rodada %i)', async () => {
+    const [a, b] = [await api.criarUsuario(), await api.criarUsuario()];
+    const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z', { lugares: 1 });
+
+    const { status, codigos } = await disputar([reservar(sessao.id, a.auth), reservar(sessao.id, b.auth)]);
+
+    expect(status).toEqual([201, 409]);
+    expect(codigos).toEqual(['SESSAO_LOTADA']);
+    expect(await ativas()).toBe(1);
+  });
+
+  it('dez astrônomos para três lugares: exatamente três reservas', async () => {
+    const astronomos = await Promise.all(Array.from({ length: 10 }, () => api.criarUsuario()));
+    const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z', { lugares: 3 });
+
+    const { status, codigos } = await disputar(astronomos.map(({ auth }) => reservar(sessao.id, auth)));
+
+    expect(status.filter((s) => s === 201)).toHaveLength(3);
+    expect(codigos).toEqual(Array(7).fill('SESSAO_LOTADA'));
+    expect(await ativas()).toBe(3);
+  });
+
+  it('clique duplo na mesma sessão: uma 201 e uma 409', async () => {
+    const { auth } = await api.criarUsuario();
+    const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z');
+
+    const { status, codigos } = await disputar([reservar(sessao.id, auth), reservar(sessao.id, auth)]);
+
+    expect(status).toEqual([201, 409]);
+    expect(codigos).toEqual(['SOBREPOSICAO']);
+  });
+});

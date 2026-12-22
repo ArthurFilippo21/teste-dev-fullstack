@@ -6,6 +6,11 @@ import { AutenticacaoGuard } from './auth/autenticacao';
 import { obrigatoria } from './comum/ambiente';
 import { FiltroErros } from './comum/erros';
 import { PrismaModule } from './comum/prisma.service';
+import { ObservatoriosController } from './observatorios/observatorios.controller';
+import { ReservasController } from './reservas/reservas.controller';
+import { ReservasService } from './reservas/reservas.service';
+import { SessoesController } from './sessoes/sessoes.controller';
+import { SessoesService } from './sessoes/sessoes.service';
 
 @Module({
   imports: [
@@ -18,8 +23,10 @@ import { PrismaModule } from './comum/prisma.service';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, ObservatoriosController, SessoesController, ReservasController],
   providers: [
+    SessoesService,
+    ReservasService,
     { provide: APP_GUARD, useClass: AutenticacaoGuard },
     { provide: APP_FILTER, useClass: FiltroErros },
   ],
