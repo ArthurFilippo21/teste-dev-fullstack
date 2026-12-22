@@ -78,7 +78,7 @@ async function main() {
     await criarSessao(ilha, 'Júpiter', `${dia(2)}T00:00`, `${dia(2)}T04:00`, 4, 1850);
     // Sobrepostas, em observatórios diferentes.
     await criarSessao(ilha, 'Nebulosa do Caranguejo', `${dia(2)}T22:00`, `${dia(3)}T04:00`, 3, 2345);
-    await criarSessao(serra, 'Plêiades', `${dia(2)}T20:00`, `${dia(3)}T02:00`, 3, 2000);
+    await criarSessao(serra, 'Plêiades', `${dia(2)}T20:00`, `${dia(3)}T01:30`, 3, 2000);
     // Um lugar só.
     await criarSessao(serra, 'Nebulosa Cabeça de Cavalo', `${dia(3)}T21:00`, `${dia(4)}T01:30`, 1, 3000);
 
