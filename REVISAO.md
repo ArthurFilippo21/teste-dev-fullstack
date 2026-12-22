@@ -46,18 +46,20 @@ A numeração segue os trechos abaixo, copiados do enunciado com as linhas quebr
 | 15–26 | Alta | **Corrida entre verificar e gravar.** Dois pedidos simultâneos passam pela checagem antes de qualquer INSERT e os dois gravam (regra 3). Falta transação com lock e uma constraint no banco. |
 | 23 | Alta | **INSERT sem `await`.** Responde 201 antes de gravar. Se o INSERT falhar, o cliente acredita que reservou, e a promise rejeitada sem tratamento pode derrubar o processo. |
 | 17 | Alta | **Reserva cancelada conta como conflito.** Falta `r.status = 'ATIVA'`; quem cancela não consegue reservar de novo no horário (regra 6). |
-| 14, 18 | Média | **Sessão inexistente não vira 404.** `sessao` fica `undefined` e a linha 18 lança TypeError. |
-| 22 | Média | **Dinheiro em ponto flutuante, sem arredondar.** 7,5 h × 2345 = 17587,5, que não é um número inteiro de centavos (regra 4). |
-| 1, 12 | Média | **Erros assíncronos sem tratamento.** No Express 4, a rejeição de um handler `async` não chega ao middleware de erro: a requisição fica pendurada. |
+| 14, 18 | Alta | **Sessão inexistente não vira 404.** `sessao` fica `undefined` e a linha 18 lança TypeError. No Express 4, isso vira uma rejeição sem tratamento: basta um id que não existe para derrubar a API. |
+| 22 | Alta | **Dinheiro em ponto flutuante, sem arredondar.** 7,5 h × 2345 = 17587,5, que não é um número inteiro de centavos (regra 4). |
+| 1, 12 | Alta | **Erros assíncronos sem tratamento.** No Express 4, a rejeição de um handler `async` não chega ao middleware de erro: a requisição fica sem resposta e, do Node 15 em diante, o processo cai por padrão. |
+| 4 | Alta | **Filtro por `status` sempre aplicado.** A tela não envia esse parâmetro (trecho 2, linha 6), então a consulta procura `status = 'undefined'`: a lista vem vazia ou, se a coluna for enum, dá erro. |
 | 2, 13, 14 | Média | **Entrada sem validação.** Id malformado ou `status` desconhecido vira erro do banco, em vez de 400. |
 | 20 | Média | **Status e corpo errados no conflito.** Deveria ser 409 com código legível por máquina (`SOBREPOSICAO`), não 400 com texto. |
 | 6–8 | Média | **Consulta N+1.** Cem reservas fazem 101 consultas em série. Um JOIN resolve. |
 | 3–9 | Média | **Lista sem paginação nem ordem.** Cresce sem limite, e a tela já envia `pagina`, que é ignorada. |
-| 4, 7 | Baixa | **`SELECT *`** expõe qualquer coluna nova sem que ninguém decida isso. |
+| 4, 7, 14 | Baixa | **`SELECT *`** expõe qualquer coluna nova sem que ninguém decida isso. |
 | 27 | Baixa | **`{ ok: true }` não devolve a reserva.** O cliente fica sem o id e sem o valor que vai pagar. |
 
 ### Corrigido
 
+A lotação aparece aqui como contagem com lock, para o trecho se explicar sozinho; neste repositório ela fica em um trigger.
 Supõe `autenticar`, que valida o JWT e preenche `req.usuario`, e a constraint `reservas_sem_sobreposicao` deste repositório
 ([migration](api/prisma/migrations/20261222120100_regras_no_banco/migration.sql)).
 As colunas também são as deste repositório (valor em centavos, cópia de início e fim na reserva), mais `anotacao`, que só existe na versão antiga e a tela mostra.
@@ -115,17 +117,23 @@ router.post('/sessoes/:id/reservas', autenticar, exigirAstronomo, rota(async (re
   try {
     await cliente.query('BEGIN');
     // Locks sempre na ordem astrônomo → sessão, para duas reservas não travarem uma à outra.
-    await cliente.query('SELECT 1 FROM usuarios WHERE id = $1 FOR UPDATE', [req.usuario.id]);
+    const astronomo = await cliente.query('SELECT 1 FROM usuarios WHERE id = $1 FOR UPDATE', [req.usuario.id]);
+    if (astronomo.rowCount === 0) throw new ErroHttp(401, 'NAO_AUTENTICADO'); // usuário apagado
     const { rows: [sessao] } = await cliente.query(
       'SELECT id, inicio, fim, lugares, preco_hora_centavos FROM sessoes WHERE id = $1 FOR UPDATE',
       [id.data],
     );
     if (!sessao) throw new ErroHttp(404, 'NAO_ENCONTRADO');
 
-    const { rows: [{ ocupados }] } = await cliente.query(
-      `SELECT count(*)::int AS ocupados FROM reservas WHERE sessao_id = $1 AND status = 'ATIVA'`,
-      [sessao.id],
+    if (sessao.fim <= new Date()) throw new ErroHttp(409, 'SESSAO_ENCERRADA');
+
+    const { rows: [{ ocupados, minhas }] } = await cliente.query(
+      `SELECT count(*)::int AS ocupados,
+              (count(*) FILTER (WHERE astronomo_id = $2))::int AS minhas
+         FROM reservas WHERE sessao_id = $1 AND status = 'ATIVA'`,
+      [sessao.id, req.usuario.id],
     );
+    if (minhas > 0) throw new ErroHttp(409, 'SOBREPOSICAO');
     if (ocupados >= sessao.lugares) throw new ErroHttp(409, 'SESSAO_LOTADA');
 
     const valor = calcularValorCentavos(sessao.inicio, sessao.fim, sessao.preco_hora_centavos);
@@ -138,7 +146,7 @@ router.post('/sessoes/:id/reservas', autenticar, exigirAstronomo, rota(async (re
     await cliente.query('COMMIT');
     res.status(201).json(reserva);
   } catch (erro) {
-    await cliente.query('ROLLBACK');
+    await cliente.query('ROLLBACK').catch(() => {}); // se a conexão caiu, vale o erro original
     // 23P01: a exclusion constraint recusou um horário sobreposto.
     if ((erro as { code?: string }).code === '23P01') throw new ErroHttp(409, 'SOBREPOSICAO');
     throw erro;
