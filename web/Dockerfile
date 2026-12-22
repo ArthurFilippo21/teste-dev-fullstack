@@ -12,5 +12,6 @@ ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build -w web
 
 FROM nginx:alpine
-COPY web/nginx.conf /etc/nginx/conf.d/default.conf
+# A imagem troca ${VITE_API_URL} ao subir, para a CSP só permitir a nossa API.
+COPY web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/web/dist /usr/share/nginx/html
