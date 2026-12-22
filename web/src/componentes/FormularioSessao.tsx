@@ -8,6 +8,9 @@ import { formatarPeriodo, precoParaCentavos } from '../formato';
 import { fraseDoErro } from '../mensagens';
 import { Aviso, Botao, Campo, descricao, ESTILO_CAMPO, Rotulado } from './ui';
 
+// Sem isso, o zod testa `eval` ao carregar, e a CSP registra uma violação no console.
+z.config({ jitless: true });
+
 const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 // Os nomes são os mesmos da API, então o erro que ela devolve já cai no campo certo.
