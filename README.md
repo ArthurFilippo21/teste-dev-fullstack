@@ -48,9 +48,10 @@ Sobe o banco, confere os tipos e roda os testes da API (unidade e integração, 
 
 - `GET /sessoes` exige login: "todos" foi lido como os dois papéis.
 - Duas rotas extras: `GET /observatorios`, para o formulário, e `GET /sessoes/:id/reservas`, para o painel.
-- Reservar de novo uma sessão já reservada devolve `SOBREPOSICAO`; se ela estiver cheia, `SESSAO_LOTADA`.
+- Reservar de novo uma sessão já reservada devolve `SOBREPOSICAO`, mesmo que ela esteja cheia.
 - Cancelar uma reserva já cancelada devolve 200 com a reserva como está.
 - Um horário local que não existe (início do horário de verão) é recusado. Um que acontece duas vezes (fim do horário de verão) fica com a primeira ocorrência.
+- O período do painel vale para observatórios em qualquer fuso, então pode incluir sessões de um dia vizinho.
 - Limites: 1000 lugares, US$ 10.000,00 por hora e 24 horas por sessão.
 
 ## O que ficou de fora

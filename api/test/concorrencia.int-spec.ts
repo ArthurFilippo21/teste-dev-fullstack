@@ -71,9 +71,9 @@ describe('reservas simultâneas', () => {
     expect(await ativas()).toBe(3);
   });
 
-  it('clique duplo na mesma sessão: uma 201 e uma 409', async () => {
+  it.each([1, 5])('clique duplo em sessão de %i lugar(es): uma 201 e uma SOBREPOSICAO', async (lugares) => {
     const { auth } = await api.criarUsuario();
-    const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z');
+    const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z', { lugares });
 
     const { status, codigos } = await disputar([reservar(sessao.id, auth), reservar(sessao.id, auth)]);
 

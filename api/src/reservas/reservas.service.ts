@@ -55,8 +55,13 @@ export class ReservasService {
 
           const sessao = await tx.sessao.findUnique({ where: { id: sessaoId } });
           if (!sessao) throw naoEncontrado('Sessão');
-          const ocupados = await tx.reserva.count({ where: { sessaoId, status: 'ATIVA' } });
-          if (ocupados >= sessao.lugares) throw sessaoLotada();
+          const ativas = await tx.reserva.findMany({
+            where: { sessaoId, status: 'ATIVA' },
+            select: { astronomoId: true },
+          });
+          // Se o último lugar é de quem está pedindo, o motivo é o horário, não a lotação.
+          if (ativas.some((r) => r.astronomoId === astronomoId)) throw sobreposicao();
+          if (ativas.length >= sessao.lugares) throw sessaoLotada();
 
           const { inicio, fim, precoHoraCentavos } = sessao;
           return tx.reserva.create({
