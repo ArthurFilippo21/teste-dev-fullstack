@@ -14,7 +14,7 @@ describe('reservar', () => {
   it('grava o valor calculado e devolve sessão e observatório', async () => {
     const { auth } = await api.criarUsuario();
     const observatorio = await api.criarObservatorio('Atlantic/Canary');
-    const sessao = await api.criarSessao('2026-12-15T20:00:00Z', '2026-12-16T03:30:00Z', {
+    const sessao = await api.criarSessao('2035-12-15T20:00:00Z', '2035-12-16T03:30:00Z', {
       observatorioId: observatorio.id,
       precoHoraCentavos: 2345,
     });
@@ -24,15 +24,15 @@ describe('reservar', () => {
     expect(body).toMatchObject({
       status: 'ATIVA',
       valorCentavos: 17588,
-      sessao: { id: sessao.id, inicio: '2026-12-15T20:00:00.000Z', observatorio: { fuso: 'Atlantic/Canary' } },
+      sessao: { id: sessao.id, inicio: '2035-12-15T20:00:00.000Z', observatorio: { fuso: 'Atlantic/Canary' } },
     });
   });
 
   it('permite sessões encostadas e recusa as sobrepostas', async () => {
     const { auth } = await api.criarUsuario();
-    const primeira = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z');
-    const encostada = await api.criarSessao('2027-01-11T02:00:00Z', '2027-01-11T05:00:00Z');
-    const sobreposta = await api.criarSessao('2027-01-11T01:59:00Z', '2027-01-11T03:00:00Z');
+    const primeira = await api.criarSessao('2035-01-10T20:00:00Z', '2035-01-11T02:00:00Z');
+    const encostada = await api.criarSessao('2035-01-11T02:00:00Z', '2035-01-11T05:00:00Z');
+    const sobreposta = await api.criarSessao('2035-01-11T01:59:00Z', '2035-01-11T03:00:00Z');
 
     await reservar(primeira.id, auth).expect(201);
     await reservar(encostada.id, auth).expect(201);
@@ -42,7 +42,7 @@ describe('reservar', () => {
 
   it('cancelar libera o lugar e o horário', async () => {
     const [a, b] = [await api.criarUsuario(), await api.criarUsuario()];
-    const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z', { lugares: 1 });
+    const sessao = await api.criarSessao('2035-01-10T20:00:00Z', '2035-01-11T02:00:00Z', { lugares: 1 });
     const { body: reserva } = await reservar(sessao.id, a.auth).expect(201);
     await reservar(sessao.id, b.auth).expect(409);
 
@@ -62,10 +62,37 @@ describe('reservar', () => {
   });
 });
 
+describe('sessão encerrada', () => {
+  const ONTEM = ['2020-01-10T20:00:00Z', '2020-01-11T02:00:00Z'] as const;
+
+  it('não aceita reserva', async () => {
+    const { auth } = await api.criarUsuario();
+    const sessao = await api.criarSessao(...ONTEM);
+    const res = await reservar(sessao.id, auth).expect(409);
+    expect(res.body.codigo).toBe('SESSAO_ENCERRADA');
+  });
+
+  it('não aceita cancelamento, nem do organizador, e a reserva continua ativa', async () => {
+    const [dono, outro] = [await api.criarUsuario(), await api.criarUsuario()];
+    const organizador = await api.criarUsuario('ORGANIZADOR');
+    const { id: sessaoId, inicio, fim } = await api.criarSessao(...ONTEM);
+    const { id } = await api.prisma.reserva.create({
+      data: { sessaoId, inicio, fim, astronomoId: dono.id, valorCentavos: 100 },
+    });
+
+    for (const { auth } of [dono, organizador]) {
+      const res = await post(`/reservas/${id}/cancelar`, auth).expect(409);
+      expect(res.body.codigo).toBe('SESSAO_ENCERRADA');
+    }
+    await post(`/reservas/${id}/cancelar`, outro.auth).expect(404);
+    expect((await get(`/reservas/${id}`, dono.auth)).body.status).toBe('ATIVA');
+  });
+});
+
 describe('permissões', () => {
   async function reservaDeOutro() {
     const [a, b] = [await api.criarUsuario(), await api.criarUsuario()];
-    const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z');
+    const sessao = await api.criarSessao('2035-01-10T20:00:00Z', '2035-01-11T02:00:00Z');
     const { body: reserva } = await reservar(sessao.id, b.auth).expect(201);
     return { a, b, sessao, reserva };
   }
@@ -93,7 +120,8 @@ describe('permissões', () => {
     const { b, sessao, reserva } = await reservaDeOutro();
     const { auth } = await api.criarUsuario('ORGANIZADOR');
 
-    await get(`/reservas/${reserva.id}`, auth).expect(200);
+    const detalhe = await get(`/reservas/${reserva.id}`, auth).expect(200);
+    expect(detalhe.body.astronomo).toEqual({ nome: expect.any(String), email: b.email });
     const { body } = await get(`/sessoes/${sessao.id}/reservas`, auth).expect(200);
     expect(body).toMatchObject([{ id: reserva.id, astronomo: { email: b.email } }]);
     await post(`/reservas/${reserva.id}/cancelar`, auth).expect(200);
@@ -109,7 +137,7 @@ describe('permissões', () => {
 
   it('sem token, com token adulterado ou de usuário apagado: 401', async () => {
     const { auth } = await api.criarUsuario();
-    const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z');
+    const sessao = await api.criarSessao('2035-01-10T20:00:00Z', '2035-01-11T02:00:00Z');
 
     const res = await api.http().get('/sessoes').expect(401);
     expect(res.body.codigo).toBe('NAO_AUTENTICADO');

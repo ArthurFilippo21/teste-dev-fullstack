@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   ValidationError,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { Response } from 'express';
 
 export type Campos = Record<string, string>;
@@ -24,6 +25,7 @@ export const semPermissao = () => new ErroApi(403, 'SEM_PERMISSAO', 'Você não 
 export const naoEncontrado = (oque: string) => new ErroApi(404, 'NAO_ENCONTRADO', `${oque} não existe`);
 export const sobreposicao = () => new ErroApi(409, 'SOBREPOSICAO', 'Você já tem outra sessão nesse horário');
 export const sessaoLotada = () => new ErroApi(409, 'SESSAO_LOTADA', 'Esta sessão acabou de lotar');
+export const sessaoEncerrada = () => new ErroApi(409, 'SESSAO_ENCERRADA', 'Esta sessão já terminou');
 
 export function errosDeValidacao(erros: ValidationError[]) {
   const campos: Campos = {};
@@ -36,6 +38,10 @@ export function errosDeValidacao(erros: ValidationError[]) {
 }
 
 export const IdPipe = new ParseUUIDPipe({ exceptionFactory: () => erroValidacao({ id: 'Id inválido' }) });
+
+/** P2024 e P2028: não sobrou conexão ou transação a tempo. Nada foi gravado; vale tentar de novo. */
+const ehFilaCheia = (erro: unknown) =>
+  erro instanceof Prisma.PrismaClientKnownRequestError && ['P2024', 'P2028'].includes(erro.code);
 
 const GENERICOS: Record<number, [codigo: string, mensagem: string]> = {
   400: ['VALIDACAO', 'Requisição inválida'],
@@ -59,6 +65,9 @@ export class FiltroErros implements ExceptionFilter {
     }
 
     this.logger.error(erro instanceof Error ? erro.stack : erro);
+    if (ehFilaCheia(erro)) {
+      return res.status(503).json({ codigo: 'INDISPONIVEL', mensagem: 'Muita gente ao mesmo tempo. Tente de novo.' });
+    }
     return res.status(500).json({ codigo: 'ERRO_INTERNO', mensagem: 'Erro inesperado. Tente de novo.' });
   }
 }
