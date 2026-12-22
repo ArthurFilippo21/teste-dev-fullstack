@@ -60,10 +60,18 @@ export function Rotulado({ id, rotulo, erro, dica, children }: RotuladoProps) {
   );
 }
 
-export function Aviso({ tipo, children }: { tipo: 'erro' | 'sucesso'; children: ReactNode }) {
+type AvisoProps = { tipo: 'erro' | 'sucesso'; focar?: boolean; children: ReactNode };
+
+// Fora do componente para ser estável: o React só a chama ao montar, não a cada render.
+const receberFoco = (elemento: HTMLElement | null) => elemento?.focus();
+
+/** `focar`: use quando o aviso toma o lugar do botão clicado, para o teclado não perder a posição. */
+export function Aviso({ tipo, focar, children }: AvisoProps) {
   const erro = tipo === 'erro';
   return (
     <p
+      ref={focar ? receberFoco : undefined}
+      tabIndex={focar ? -1 : undefined}
       role={erro ? 'alert' : 'status'}
       className={`rounded-lg border px-3 py-2 ${erro ? 'border-red-300 text-red-200' : 'border-emerald-300 text-emerald-200'}`}
     >

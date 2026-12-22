@@ -48,6 +48,7 @@ it('depois de reservar, atualiza os lugares livres e mostra o valor', async () =
   expect(await screen.findByText('1 de 3 lugares livres')).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent(/US\$\s175,88/);
   expect(screen.queryByRole('button', { name: /^Reservar/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveFocus(); // o botão sumiu: o teclado não pode ficar perdido
 });
 
 it('mostra observatório, preço e o horário local do observatório', async () => {
@@ -82,10 +83,15 @@ it('passa pelos estados carregando, erro com "Tentar de novo" e vazia', async ()
   expect(await screen.findByText('Nenhuma sessão nos próximos 7 dias.')).toBeVisible();
 });
 
-it('pagina os resultados', async () => {
+it('pagina os resultados dentro do mesmo período de 7 dias', async () => {
+  const periodos = new Set<string>();
   servidor.use(
     http.get(url('/sessoes'), ({ request }) => {
-      const n = Number(new URL(request.url).searchParams.get('pagina'));
+      const query = new URL(request.url).searchParams;
+      const n = Number(query.get('pagina'));
+      const [de, ate] = [query.get('de')!, query.get('ate')!];
+      periodos.add(`${de} ${ate}`);
+      expect(Date.parse(ate) - Date.parse(de)).toBe(7 * 24 * 3_600_000);
       return HttpResponse.json(pagina([sessao({ id: `s${n}`, alvo: `Alvo ${n}` })], 11, n));
     }),
   );
@@ -97,4 +103,5 @@ it('pagina os resultados', async () => {
 
   expect(await screen.findByRole('heading', { name: 'Alvo 2' })).toBeVisible();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled());
+  expect(periodos.size).toBe(1); // se mudasse entre as páginas, alguma sessão seria pulada
 });

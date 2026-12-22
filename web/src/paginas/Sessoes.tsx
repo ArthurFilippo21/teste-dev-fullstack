@@ -8,9 +8,16 @@ import { useReservar, useSessoes } from '../consultas';
 import { formatarDolar } from '../formato';
 import { fraseDoErro } from '../mensagens';
 
+function proximos7Dias() {
+  const agora = Date.now();
+  return { de: new Date(agora).toISOString(), ate: new Date(agora + 7 * 24 * 3_600_000).toISOString() };
+}
+
 export function Sessoes() {
   const [pagina, setPagina] = useState(1);
-  const consulta = useSessoes({ pagina }); // sem período, a API devolve os próximos 7 dias
+  // Fixo enquanto a tela está aberta: se andasse com o relógio, a paginação poderia pular sessões.
+  const [periodo] = useState(proximos7Dias);
+  const consulta = useSessoes({ pagina, ...periodo });
 
   return (
     <>
@@ -48,9 +55,11 @@ function CartaoSessao({ sessao }: { sessao: Sessao }) {
       <p>
         <strong>{formatarDolar(sessao.precoHoraCentavos)}</strong> por hora
       </p>
-      {reservar.isError && <Aviso tipo="erro">{fraseDoErro(reservar.error)}</Aviso>}
+      {reservar.isError && !sessao.minhaReservaId && <Aviso tipo="erro">{fraseDoErro(reservar.error)}</Aviso>}
       {reservar.isSuccess && sessao.minhaReservaId && (
-        <Aviso tipo="sucesso">Reserva feita. Valor: {formatarDolar(reservar.data.valorCentavos)}</Aviso>
+        <Aviso tipo="sucesso" focar>
+          Reserva feita. Valor: {formatarDolar(reservar.data.valorCentavos)}
+        </Aviso>
       )}
       {sessao.minhaReservaId ? (
         <p className="font-medium text-emerald-300">Você já reservou</p>
