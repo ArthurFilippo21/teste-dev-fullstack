@@ -77,12 +77,13 @@ Sobe o banco, confere os tipos e roda os testes da API (unidade e integração, 
 - Duas rotas extras: `GET /observatorios`, para o formulário, e `GET /sessoes/:id/reservas`, para o painel.
 - Reservar de novo uma sessão já reservada devolve `SOBREPOSICAO`, mesmo que ela esteja cheia.
 - Sessão encerrada não aceita reserva nem cancelamento: 409 `SESSAO_ENCERRADA`. Enquanto está em andamento, aceita os dois.
+- O organizador pode criar uma sessão que já passou, como as de dezembro dos exemplos do enunciado. Ela já nasce encerrada.
 - `de` e `ate` aceitam data simples (`2026-12-22`, em UTC, com o dia final incluído) ou data e hora com fuso. Sem período, valem os próximos 7 dias.
 - O período filtra pelo início da sessão.
-- Cancelar uma reserva já cancelada devolve 200 com a reserva como está.
+- Cancelar uma reserva já cancelada devolve 200 com a reserva como está, enquanto a sessão não terminar.
 - Um horário local que não existe (início do horário de verão) é recusado. Um que acontece duas vezes (fim do horário de verão) fica com a primeira ocorrência.
 - O período do painel vale para observatórios em qualquer fuso, então pode incluir sessões de um dia vizinho.
-- Limites: 1000 lugares, US$ 10.000,00 por hora e 24 horas por sessão.
+- Limites: 120 caracteres no alvo, 1000 lugares, US$ 10.000,00 por hora e 24 horas por sessão.
 
 ## O que ficou de fora
 

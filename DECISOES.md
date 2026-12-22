@@ -18,7 +18,7 @@ O fuso entra em dois pontos: na conversão da API e na exibição da tela.
 
 ## 3. Dois trechos que a IA gerou e eu corrigi ou descartei
 
-1. A IA deixava reservar e cancelar uma sessão já encerrada, com resposta 200. Corrigi para 409 (`2fb6662`):
+1. A IA deixava reservar e cancelar uma sessão já encerrada, com resposta de sucesso. Corrigi para 409 (`2fb6662`):
    a sessão encerrada é histórico, e criar ou cancelar algo nela mudaria um fato que já aconteceu.
 2. A IA garantia a lotação só no código da API. Descartei essa versão e decidi levar a regra para o banco (`2fb6662`):
    com integradores ou vários pontos de escrita, ela vale para todos e mantém os dados consistentes.

@@ -54,6 +54,7 @@ A numeração segue os trechos abaixo, copiados do enunciado com as linhas quebr
 | 20 | Média | **Status e corpo errados no conflito.** Deveria ser 409 com código legível por máquina (`SOBREPOSICAO`), não 400 com texto. |
 | 6–8 | Média | **Consulta N+1.** Cem reservas fazem 101 consultas em série. Um JOIN resolve. |
 | 3–9 | Média | **Lista sem paginação nem ordem.** Cresce sem limite, e a tela já envia `pagina`, que é ignorada. |
+| 14–26 | Média | **Sessão encerrada aceita reserva.** Nada compara o fim da sessão com a hora atual. |
 | 4, 7, 14 | Baixa | **`SELECT *`** expõe qualquer coluna nova sem que ninguém decida isso. |
 | 27 | Baixa | **`{ ok: true }` não devolve a reserva.** O cliente fica sem o id e sem o valor que vai pagar. |
 
@@ -206,6 +207,7 @@ app.use(((erro, _req, res, _next) => {
 | 17 | Média | **Valor na unidade errada.** Com o valor em centavos (regra 4), mostra "US$ 17588.00". Também usa ponto no lugar da vírgula, e `toFixed` quebra se o driver devolver `numeric` como texto. |
 | 15 | Média | **`<li>` clicável.** Não recebe foco nem responde a Enter, e o leitor de tela não o anuncia. Precisa ser um botão. |
 | 21 | Média | **"Próxima" sem limite e sem "Anterior".** Avança para páginas vazias e não volta. |
+| 6 | Média | **A busca não envia o token.** Com a API corrigida, que exige login, a resposta seria sempre 401. |
 | 15 | Baixa | **Índice como `key`.** Ao trocar de página, o React reaproveita o item errado. Usar `r.id`. |
 | 2 | Baixa | **`any[]`.** Desliga a checagem que apontaria o erro do valor. |
 
