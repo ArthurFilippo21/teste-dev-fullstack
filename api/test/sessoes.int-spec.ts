@@ -62,26 +62,35 @@ describe('POST /sessoes', () => {
 
 describe('constraints do banco, sem passar pela validação da API', () => {
   it.each([
-    ['sessoes_fim_depois_inicio', '2027-01-10T20:00:00Z', {}],
-    ['sessoes_lugares_min', '2027-01-10T22:00:00Z', { lugares: 0 }],
-    ['sessoes_preco_positivo', '2027-01-10T22:00:00Z', { precoHoraCentavos: 0 }],
+    ['sessoes_fim_depois_inicio', '2035-01-10T20:00:00Z', {}],
+    ['sessoes_lugares_min', '2035-01-10T22:00:00Z', { lugares: 0 }],
+    ['sessoes_preco_positivo', '2035-01-10T22:00:00Z', { precoHoraCentavos: 0 }],
   ])('%s', async (constraint, fim, dados) => {
-    await expect(api.criarSessao('2027-01-10T20:00:00Z', fim, dados)).rejects.toThrow(constraint);
+    await expect(api.criarSessao('2035-01-10T20:00:00Z', fim, dados)).rejects.toThrow(constraint);
+  });
+
+  it('a reserva guarda o mesmo horário da sessão', async () => {
+    const { id: astronomoId } = await api.criarUsuario();
+    const { id: sessaoId, inicio } = await api.criarSessao('2035-01-10T20:00:00Z', '2035-01-10T22:00:00Z');
+    const outroFim = new Date('2035-01-10T21:00:00Z');
+    await expect(
+      api.prisma.reserva.create({ data: { sessaoId, astronomoId, inicio, fim: outroFim, valorCentavos: 1 } }),
+    ).rejects.toThrow('reservas_sessao_id_inicio_fim_fkey');
   });
 });
 
 describe('GET /sessoes', () => {
-  const PERIODO = { de: '2027-01-10T00:00:00Z', ate: '2027-01-11T00:00:00Z' };
+  const PERIODO = { de: '2035-01-10T00:00:00Z', ate: '2035-01-11T00:00:00Z' };
 
   it('filtra pelo período, ordena pelo início e pagina sem repetir', async () => {
     const { id: observatorioId } = await api.criarObservatorio();
-    await api.criarSessao('2027-01-09T23:59:00Z', '2027-01-10T03:00:00Z', { observatorioId });
-    await api.criarSessao('2027-01-11T00:00:00Z', '2027-01-11T03:00:00Z', { observatorioId });
+    await api.criarSessao('2035-01-09T23:59:00Z', '2035-01-10T03:00:00Z', { observatorioId });
+    await api.criarSessao('2035-01-11T00:00:00Z', '2035-01-11T03:00:00Z', { observatorioId });
     // Todas com o mesmo início: só o desempate por id mantém a paginação estável.
     for (let i = 0; i < 12; i++) {
-      await api.criarSessao('2027-01-10T12:00:00Z', '2027-01-10T15:00:00Z', { observatorioId });
+      await api.criarSessao('2035-01-10T12:00:00Z', '2035-01-10T15:00:00Z', { observatorioId });
     }
-    const cedo = await api.criarSessao('2027-01-10T00:00:00Z', '2027-01-10T03:00:00Z', { observatorioId });
+    const cedo = await api.criarSessao('2035-01-10T00:00:00Z', '2035-01-10T03:00:00Z', { observatorioId });
 
     const p1 = (await listar(PERIODO).expect(200)).body;
     const p2 = (await listar({ ...PERIODO, pagina: 2 }).expect(200)).body;
@@ -92,9 +101,21 @@ describe('GET /sessoes', () => {
     expect(new Set([...p1.itens, ...p2.itens].map((s) => s.id)).size).toBe(13);
   });
 
+  it('aceita a URL do enunciado: datas simples, com o dia final incluído, ou valores vazios', async () => {
+    const primeiro = await api.criarSessao('2035-01-10T00:00:00Z', '2035-01-10T03:00:00Z');
+    const ultimo = await api.criarSessao('2035-01-12T23:59:00Z', '2035-01-13T03:00:00Z');
+    await api.criarSessao('2035-01-13T00:00:00Z', '2035-01-13T03:00:00Z');
+
+    const { body } = await listar({ de: '2035-01-10', ate: '2035-01-12', pagina: 1 }).expect(200);
+    expect(body.itens.map((s: { id: string }) => s.id)).toEqual([primeiro.id, ultimo.id]);
+
+    const vazia = await api.http().get('/sessoes?de=&ate=&pagina=').set('Authorization', organizador).expect(200);
+    expect(vazia.body).toMatchObject({ pagina: 1, total: 0 });
+  });
+
   it('conta só reservas ativas e indica a do próprio astrônomo', async () => {
     const [a, b] = [await api.criarUsuario(), await api.criarUsuario()];
-    const sessao = await api.criarSessao('2027-01-10T12:00:00Z', '2027-01-10T15:00:00Z', { lugares: 4 });
+    const sessao = await api.criarSessao('2035-01-10T12:00:00Z', '2035-01-10T15:00:00Z', { lugares: 4 });
     const reservar = (auth: string) =>
       api.http().post(`/sessoes/${sessao.id}/reservas`).set('Authorization', auth).expect(201);
     const { body: daA } = await reservar(a.auth);
@@ -111,7 +132,8 @@ describe('GET /sessoes', () => {
     ['pagina', { pagina: 0 }],
     ['pagina', { pagina: 'abc' }],
     ['de', { de: 'ontem' }],
-    ['de', { de: '2027-01-10' }],
+    ['de', { de: '2035-01-10T00:00:00+99:99' }],
+    ['ate', { ate: '2035-02-30' }],
     ['de', { de: '2027-02-30T00:00:00Z' }],
     ['ate', { de: PERIODO.ate, ate: PERIODO.de }],
   ])('recusa %s inválido: %j', async (campo, query) => {

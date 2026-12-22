@@ -1,32 +1,44 @@
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateBy } from 'class-validator';
 import { DateTime } from 'luxon';
 
-/** Instante ISO 8601 com offset ("Z" ou "-05:00"): sem offset, o período dependeria do fuso do servidor. */
-const EhInstante = () =>
+const DATA = /^[12]\d{3}-\d{2}-\d{2}$/;
+const INSTANTE = /^[12]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+export const ehDataSimples = (valor: string) => DATA.test(valor);
+
+/** Data simples ou instante com fuso: hora sem fuso dependeria do relógio do servidor. */
+const EhDataOuInstante = () =>
   ValidateBy(
     {
-      name: 'ehInstante',
+      name: 'ehDataOuInstante',
       validator: {
         validate: (v: unknown) =>
           typeof v === 'string' &&
-          /^[12]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(v) &&
-          DateTime.fromISO(v).isValid, // Date.parse aceitaria 30 de fevereiro
+          (DATA.test(v) || INSTANTE.test(v)) &&
+          // O Luxon recusa 30 de fevereiro; o Date.parse, um fuso impossível como +99:99.
+          DateTime.fromISO(v).isValid &&
+          !Number.isNaN(Date.parse(v)),
       },
     },
-    { message: 'Use data e hora ISO 8601 com fuso, ex.: 2026-12-22T00:00:00Z' },
+    { message: 'Use uma data (2026-12-22) ou data e hora com fuso (2026-12-22T00:00:00Z)' },
   );
 
+/** Em `?de=&ate=&pagina=`, vazio é o mesmo que ausente. */
+const VazioEhAusente = () => Transform(({ value }) => (value === '' ? undefined : value));
+
 export class ListarSessoesDto {
+  @VazioEhAusente()
   @IsOptional()
-  @EhInstante()
+  @EhDataOuInstante()
   de?: string;
 
+  @VazioEhAusente()
   @IsOptional()
-  @EhInstante()
+  @EhDataOuInstante()
   ate?: string;
 
-  @Type(() => Number)
+  @Transform(({ value }) => (value ? Number(value) : 1))
   @Max(100_000, { message: 'Página inválida' })
   @Min(1, { message: 'A página começa em 1' })
   @IsInt({ message: 'Página inválida' })

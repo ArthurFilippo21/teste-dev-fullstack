@@ -3,13 +3,17 @@ import type { Prisma } from '@prisma/client';
 import { type Campos, erroValidacao } from '../comum/erros';
 import { PrismaService } from '../comum/prisma.service';
 import { HorarioInvalido, localParaInstante } from '../dominio/horario';
-import type { CriarSessaoDto, ListarSessoesDto } from './sessoes.dto';
+import { type CriarSessaoDto, ehDataSimples, type ListarSessoesDto } from './sessoes.dto';
 
 const POR_PAGINA = 10;
 const HORA_MS = 3_600_000;
+const DIA_MS = 24 * HORA_MS;
 const DURACAO_MAXIMA_H = 24;
 
-/** Ocupação e reserva de quem pergunta saem na mesma consulta, sem N+1. */
+/** Um dia sem hora entra inteiro no período. Datas simples valem em UTC. */
+const fimDoPeriodo = (ate: string) => new Date(Date.parse(ate) + (ehDataSimples(ate) ? DIA_MS : 0));
+
+/** Ocupação e reserva de quem pergunta vêm junto com as sessões, sem uma consulta por sessão. */
 const selecao = (usuarioId: string) =>
   ({
     id: true,
@@ -37,7 +41,7 @@ export class SessoesService {
 
   async listar({ de, ate, pagina }: ListarSessoesDto, usuarioId: string) {
     const desde = de ? new Date(de) : new Date();
-    const antesDe = ate ? new Date(ate) : new Date(desde.getTime() + 7 * 24 * HORA_MS);
+    const antesDe = ate ? fimDoPeriodo(ate) : new Date(desde.getTime() + 7 * DIA_MS);
     if (antesDe <= desde) throw erroValidacao({ ate: 'O fim do período precisa ser depois do início' });
 
     const where: Prisma.SessaoWhereInput = { inicio: { gte: desde, lt: antesDe } };
