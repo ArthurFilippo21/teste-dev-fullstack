@@ -86,8 +86,4 @@ Sobe o banco, confere os tipos e roda os testes da API (unidade e integração, 
 
 ## O que ficou de fora
 
-- Cadastro de usuários, edição e exclusão de sessões.
-- Renovação de token: ele vale 8 horas e depois é preciso entrar de novo.
-- Paginação em "Minhas reservas" e nas reservas de uma sessão.
-- Limite de tentativas de login.
-- Teste ponta a ponta automatizado; o fluxo completo foi conferido no navegador, em 390 px e com outro fuso.
+Nada do que o enunciado pede. O que mudaria antes de ir para produção está na pergunta 5 do `DECISOES.md`.
