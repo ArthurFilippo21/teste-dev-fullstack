@@ -39,6 +39,8 @@ it('só cancela depois da confirmação, sem envio duplicado', async () => {
 
   expect(await screen.findByText('Cancelada')).toBeVisible();
   expect(pedidos).toBe(1);
+  expect(await screen.findByRole('status')).toHaveFocus();
+  expect(screen.getByRole('status')).toHaveTextContent('Reserva cancelada');
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Cancelar reserva/ })).not.toBeInTheDocument());
 });
 

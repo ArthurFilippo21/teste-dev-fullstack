@@ -1,14 +1,15 @@
 import { useId, useRef } from 'react';
 import type { Reserva } from '../api';
-import { useCancelar } from '../consultas';
+import type { useCancelar } from '../consultas';
 import { fraseDoErro } from '../mensagens';
 import { Aviso, Botao } from './ui';
 
+type Props = { reserva: Reserva; de?: string; cancelar: ReturnType<typeof useCancelar> };
+
 /** Botão com confirmação. O <dialog> nativo já cuida do foco, do Esc e de prender o teclado. */
-export function CancelarReserva({ reserva, de }: { reserva: Reserva; de?: string }) {
+export function CancelarReserva({ reserva, de, cancelar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
-  const cancelar = useCancelar();
 
   function abrir() {
     cancelar.reset();
