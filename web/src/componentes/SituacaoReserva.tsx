@@ -12,10 +12,12 @@ export function SituacaoReserva({ reserva, de }: { reserva: Reserva; de?: string
   const encerrada = new Date(reserva.sessao.fim) <= new Date();
   return (
     <>
-      <p>
-        <strong>{formatarDolar(reserva.valorCentavos)}</strong> ·{' '}
-        <span className={ativa && !encerrada ? 'text-emerald-300' : 'text-slate-300'}>{!ativa ? 'Cancelada' : encerrada ? 'Encerrada' : 'Ativa'}</span>
-      </p>
+      <div>
+        <p className="font-titulo text-2xl leading-tight font-bold tabular-nums">
+          {formatarDolar(reserva.valorCentavos)}
+        </p>
+        <p className="text-sm text-suave">{!ativa ? 'Cancelada' : encerrada ? 'Encerrada' : 'Ativa'}</p>
+      </div>
       {ativa && !encerrada && <CancelarReserva reserva={reserva} de={de} cancelar={cancelar} />}
       {cancelar.isSuccess && (
         <Aviso tipo="sucesso" focar>

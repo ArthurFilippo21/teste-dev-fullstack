@@ -85,7 +85,7 @@ export function FormularioSessao() {
   const errosNosCampos = criar.error instanceof ErroApi && Object.keys(criar.error.campos).some((c) => c in VAZIO);
 
   return (
-    <form onSubmit={enviar} noValidate className="space-y-4">
+    <form onSubmit={enviar} noValidate className="space-y-5">
       <Rotulado id="observatorioId" rotulo="Observatório" erro={erroDe('observatorioId')}>
         <select
           id="observatorioId"
@@ -111,7 +111,7 @@ export function FormularioSessao() {
         </div>
       )}
       <Campo rotulo="Alvo" {...campo('alvo')} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
         <Campo rotulo="Início" type="datetime-local" dica={dicaHorario} {...campo('inicioLocal')} />
         <Campo rotulo="Fim" type="datetime-local" dica={dicaHorario} {...campo('fimLocal')} />
         <Campo rotulo="Lugares" inputMode="numeric" {...campo('lugares')} />
@@ -124,7 +124,7 @@ export function FormularioSessao() {
           {formatarPeriodo(criar.data.inicio, criar.data.fim, criar.data.observatorio.fuso)}
         </Aviso>
       )}
-      <Botao type="submit" disabled={criar.isPending} className="w-full sm:w-auto">
+      <Botao type="submit" disabled={criar.isPending} className="w-full">
         {criar.isPending ? 'Criando…' : 'Criar sessão'}
       </Botao>
     </form>

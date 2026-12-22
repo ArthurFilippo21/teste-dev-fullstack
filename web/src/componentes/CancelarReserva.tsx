@@ -18,17 +18,17 @@ export function CancelarReserva({ reserva, de, cancelar }: Props) {
 
   return (
     <>
-      <Botao variante="secundario" onClick={abrir}>
+      <Botao variante="secundario" onClick={abrir} className="w-full">
         Cancelar reserva
         <span className="sr-only"> de {de ?? reserva.sessao.alvo}</span>
       </Botao>
       <dialog
         ref={dialogo}
         aria-labelledby={idTitulo}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-slate-600 bg-slate-900 p-5 text-slate-100 backdrop:bg-black/70"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm overscroll-contain rounded-xs border border-suave/60 bg-superficie p-6 text-white backdrop:bg-black/80"
       >
         <div className="space-y-4">
-          <h2 id={idTitulo} className="text-lg font-semibold">
+          <h2 id={idTitulo} className="text-xl font-bold">
             Cancelar esta reserva?
           </h2>
           <p>
@@ -40,7 +40,7 @@ export function CancelarReserva({ reserva, de, cancelar }: Props) {
             <Botao variante="secundario" onClick={() => dialogo.current?.close()}>
               Voltar
             </Botao>
-            <Botao variante="perigo" disabled={cancelar.isPending} onClick={() => cancelar.mutate(reserva.id)}>
+            <Botao disabled={cancelar.isPending} onClick={() => cancelar.mutate(reserva.id)}>
               {cancelar.isPending ? 'Cancelando…' : 'Sim, cancelar'}
             </Botao>
           </div>

@@ -1,13 +1,43 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/inter/index.css';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-titulo: 'Archivo Variable', system-ui, sans-serif;
+
+  --color-ceu: #000;
+  --color-superficie: #1a1a1a;
+  --color-linha: #474143;
+  --color-osso: #dfdedc;
+  --color-suave: #ccc;
+  /* Vermelho de lanterna de observação. Leva texto preto em cima: com branco, não passa em AA. */
+  --color-lanterna: #f60938;
+  --color-lanterna-clara: #ff3d62;
+  --color-alerta: #ff8fa3;
+}
 
 @layer base {
   html {
     color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply min-h-dvh bg-slate-950 text-slate-100 antialiased;
+    @apply min-h-dvh bg-ceu text-white antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-titulo text-balance;
+  }
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-amber-300;
+    @apply outline-2 outline-offset-3 outline-white;
   }
 }

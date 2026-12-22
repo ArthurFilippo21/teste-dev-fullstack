@@ -9,7 +9,7 @@ const semSessoes = http.get(url('/sessoes'), () => HttpResponse.json(pagina([]))
 it('astrônomo que abre /painel pela URL cai nas sessões', async () => {
   servidor.use(semSessoes);
   abrir('/painel', 'ASTRONOMO');
-  expect(await screen.findByRole('heading', { name: 'Sessões' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Próximas noites' })).toBeVisible();
   expect(screen.queryByRole('heading', { name: 'Painel do organizador' })).not.toBeInTheDocument();
 });
 
@@ -41,7 +41,7 @@ it('login mostra erro claro e, com a senha certa, entra', async () => {
 
   await usuario.clear(screen.getByLabelText('Senha'));
   await usuario.type(screen.getByLabelText('Senha'), 'certa{Enter}');
-  expect(await screen.findByRole('heading', { name: 'Sessões' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Próximas noites' })).toBeVisible();
 });
 
 it('erro de validação mostra o motivo, não uma frase genérica', async () => {

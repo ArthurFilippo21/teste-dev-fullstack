@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { Sessao } from '../api';
 import { EstadoLista } from '../componentes/EstadoLista';
+import { LinhaSessao } from '../componentes/LinhaSessao';
+import { ListaPorNoite } from '../componentes/ListaPorNoite';
 import { Paginacao } from '../componentes/Paginacao';
-import { ResumoSessao } from '../componentes/ResumoSessao';
-import { Aviso, Botao, Cartao, Titulo } from '../componentes/ui';
+import { Aviso, Botao, Titulo } from '../componentes/ui';
 import { useReservar, useSessoes } from '../consultas';
 import { formatarDolar } from '../formato';
 import { fraseDoErro } from '../mensagens';
@@ -21,7 +22,7 @@ export function Sessoes() {
 
   return (
     <>
-      <Titulo>Sessões</Titulo>
+      <Titulo>Próximas noites</Titulo>
       <EstadoLista
         consulta={consulta}
         estaVazia={(dados) => dados.total === 0}
@@ -29,11 +30,9 @@ export function Sessoes() {
       >
         {(dados) => (
           <>
-            <ul className="space-y-4">
-              {dados.itens.map((sessao) => (
-                <CartaoSessao key={sessao.id} sessao={sessao} />
-              ))}
-            </ul>
+            <ListaPorNoite sessoes={dados.itens} titulo="h2">
+              {(sessao) => <SessaoReservavel key={sessao.id} sessao={sessao} />}
+            </ListaPorNoite>
             <Paginacao dados={dados} carregando={consulta.isPlaceholderData} aoMudar={setPagina} />
           </>
         )}
@@ -42,22 +41,21 @@ export function Sessoes() {
   );
 }
 
-function CartaoSessao({ sessao }: { sessao: Sessao }) {
+function SessaoReservavel({ sessao }: { sessao: Sessao }) {
   const reservar = useReservar();
   // Vale a resposta da reserva, mesmo que a atualização da lista tenha falhado.
   const reservada = sessao.minhaReservaId !== null || reservar.isSuccess;
   const livres = sessao.lugares - sessao.lugaresOcupados;
 
-  return (
-    <Cartao>
-      <ResumoSessao sessao={sessao} />
-      <p>
-        {livres} de {sessao.lugares} lugares livres
-      </p>
-      <p>
-        <strong>{formatarDolar(sessao.valorCentavos)}</strong> no total
-      </p>
-      <p>{formatarDolar(sessao.precoHoraCentavos)} por hora      </p>
+  const acoes = (
+    <>
+      <div className="tabular-nums">
+        <p className="font-titulo text-2xl leading-tight font-bold">{formatarDolar(sessao.valorCentavos)}</p>
+        <p className="text-sm text-suave">{formatarDolar(sessao.precoHoraCentavos)} por hora</p>
+        <p className="text-sm text-suave">
+          {livres} de {sessao.lugares} {sessao.lugares === 1 ? 'lugar livre' : 'lugares livres'}
+        </p>
+      </div>
       {reservar.isError && !reservada && <Aviso tipo="erro">{fraseDoErro(reservar.error)}</Aviso>}
       {reservar.isSuccess && (
         <Aviso tipo="sucesso" focar>
@@ -65,17 +63,19 @@ function CartaoSessao({ sessao }: { sessao: Sessao }) {
         </Aviso>
       )}
       {reservada ? (
-        <p className="font-medium text-emerald-300">Você já reservou</p>
+        <p className="font-semibold">Você já reservou</p>
       ) : (
         <Botao
           disabled={reservar.isPending || livres <= 0}
           onClick={() => reservar.mutate(sessao.id)}
-          className="w-full sm:w-auto"
+          className="w-full"
         >
           {reservar.isPending ? 'Reservando…' : livres <= 0 ? 'Lotada' : 'Reservar'}
           <span className="sr-only"> {sessao.alvo}</span>
         </Botao>
       )}
-    </Cartao>
+    </>
   );
+
+  return <LinhaSessao sessao={sessao} titulo="h3" reguaNoTopo apagada={livres <= 0 && !reservada} acoes={acoes} />;
 }

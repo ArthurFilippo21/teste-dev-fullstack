@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { formatarDolar, formatarPeriodo, precoParaCentavos } from './formato';
+import { faixaDaNoite, formatarDolar, formatarNoite, formatarPeriodo, noiteDe, precoParaCentavos } from './formato';
 
 it('formata dólar', () => {
   expect(formatarDolar(17588).replace(/\s/g, ' ')).toBe('US$ 175,88');
@@ -26,4 +26,21 @@ it.each([
   ['abc', null],
 ])('lê o preço "%s"', (texto, centavos) => {
   expect(precoParaCentavos(texto)).toBe(centavos);
+});
+
+it('a noite vai de meio-dia a meio-dia, no relógio do observatório', () => {
+  const canary = 'Atlantic/Canary';
+  expect(noiteDe('2026-12-23T20:00:00Z', canary)).toBe('2026-12-23');
+  expect(noiteDe('2026-12-24T00:00:00Z', canary)).toBe('2026-12-23'); // madrugada ainda é a noite anterior
+  expect(noiteDe('2026-12-24T12:00:00Z', canary)).toBe('2026-12-24');
+  expect(noiteDe('2026-12-24T01:00:00Z', 'America/New_York')).toBe('2026-12-23');
+  expect(formatarNoite('2026-12-23')).toBe('Noite de quarta-feira, 23 de dezembro');
+});
+
+it('posiciona a sessão na faixa, com a meia-noite no centro', () => {
+  const fuso = 'Atlantic/Canary';
+  expect(faixaDaNoite('2026-12-24T00:00:00Z', '2026-12-24T06:00:00Z', fuso)).toEqual({ inicio: 50, duracao: 25 });
+  expect(faixaDaNoite('2026-12-23T12:00:00Z', '2026-12-24T12:00:00Z', fuso)).toEqual({ inicio: 0, duracao: 100 });
+  // O que passa do meio-dia seguinte é cortado, sem vazar da faixa.
+  expect(faixaDaNoite('2026-12-24T06:00:00Z', '2026-12-25T00:00:00Z', fuso)).toEqual({ inicio: 75, duracao: 25 });
 });

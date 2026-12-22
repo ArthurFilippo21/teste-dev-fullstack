@@ -1,9 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 
 const VARIANTES = {
-  primario: 'bg-amber-300 text-slate-950 hover:bg-amber-200',
-  secundario: 'border border-slate-500 text-slate-100 hover:bg-slate-800',
-  perigo: 'bg-red-300 text-slate-950 hover:bg-red-200',
+  primario: 'bg-lanterna text-black hover:bg-lanterna-clara',
+  secundario: 'border border-suave text-white hover:bg-superficie',
 };
 
 type BotaoProps = ComponentProps<'button'> & { variante?: keyof typeof VARIANTES };
@@ -13,7 +12,7 @@ export function Botao({ variante = 'primario', className = '', ...props }: Botao
     <button
       type="button"
       {...props}
-      className={`min-h-11 rounded-lg px-4 py-2 font-semibold disabled:cursor-not-allowed disabled:border-transparent disabled:bg-slate-800 disabled:text-slate-400 ${VARIANTES[variante]} ${className}`}
+      className={`min-h-11 rounded-xs px-4 py-2 font-semibold disabled:cursor-not-allowed disabled:border-transparent disabled:bg-superficie disabled:text-suave ${VARIANTES[variante]} ${className}`}
     />
   );
 }
@@ -30,7 +29,7 @@ export function Campo({ id, rotulo, erro, dica, ...props }: CampoProps) {
 }
 
 export const ESTILO_CAMPO =
-  'min-h-11 w-full min-w-0 rounded-lg border border-slate-500 bg-slate-900 px-3 py-2 text-slate-100 aria-invalid:border-red-300';
+  'min-h-11 w-full min-w-0 rounded-xs border border-suave/60 bg-superficie px-3 py-2 text-white aria-invalid:border-alerta';
 
 export const descricao = (id: string, erro?: string, dica?: ReactNode) => ({
   'aria-invalid': erro ? true : undefined,
@@ -47,12 +46,12 @@ export function Rotulado({ id, rotulo, erro, dica, children }: RotuladoProps) {
       </label>
       {children}
       {dica && (
-        <p id={`${id}-dica`} className="text-sm text-slate-300">
+        <p id={`${id}-dica`} className="text-sm text-suave">
           {dica}
         </p>
       )}
       {erro && (
-        <p id={`${id}-erro`} className="text-sm text-red-300">
+        <p id={`${id}-erro`} className="text-sm text-alerta">
           {erro}
         </p>
       )}
@@ -73,20 +72,16 @@ export function Aviso({ tipo, focar, children }: AvisoProps) {
       ref={focar ? receberFoco : undefined}
       tabIndex={focar ? -1 : undefined}
       role={erro ? 'alert' : 'status'}
-      className={`rounded-lg border px-3 py-2 ${erro ? 'border-red-300 text-red-200' : 'border-emerald-300 text-emerald-200'}`}
+      className={`border-l-4 bg-superficie px-3 py-2 ${erro ? 'border-alerta text-alerta' : 'border-osso text-osso'}`}
     >
       {children}
     </p>
   );
 }
 
-export const Cartao = ({ children }: { children: ReactNode }) => (
-  <li className="space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-4">{children}</li>
-);
-
 export const Titulo = ({ children }: { children: string }) => (
   <>
     <title>{`${children} · Céu Remoto`}</title>
-    <h1 className="mb-4 text-2xl font-bold">{children}</h1>
+    <h1 className="mb-8 text-4xl leading-none font-bold tracking-tight font-stretch-[118%] sm:text-5xl">{children}</h1>
   </>
 );

@@ -2,10 +2,11 @@ import { useId, useState } from 'react';
 import type { Sessao } from '../api';
 import { EstadoLista } from '../componentes/EstadoLista';
 import { FormularioSessao } from '../componentes/FormularioSessao';
+import { COLUNAS, LinhaSessao } from '../componentes/LinhaSessao';
+import { ListaPorNoite } from '../componentes/ListaPorNoite';
 import { Paginacao } from '../componentes/Paginacao';
-import { ResumoSessao } from '../componentes/ResumoSessao';
 import { SituacaoReserva } from '../componentes/SituacaoReserva';
-import { Botao, Campo, Cartao, Titulo } from '../componentes/ui';
+import { Botao, Campo, Titulo } from '../componentes/ui';
 import { useReservasDaSessao, useSessoes } from '../consultas';
 import { formatarDolar } from '../formato';
 
@@ -24,18 +25,20 @@ export function Painel() {
   return (
     <>
       <Titulo>Painel do organizador</Titulo>
-      <section aria-labelledby="nova" className="mb-8">
-        <h2 id="nova" className="mb-3 text-xl font-semibold">
-          Nova sessão
-        </h2>
-        <FormularioSessao />
-      </section>
-      <section aria-labelledby="lista">
-        <h2 id="lista" className="mb-3 text-xl font-semibold">
-          Sessões e reservas
-        </h2>
-        <ListaSessoes />
-      </section>
+      <div className="grid gap-12 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14">
+        <section aria-labelledby="nova">
+          <h2 id="nova" className="mb-5 text-2xl font-bold">
+            Nova sessão
+          </h2>
+          <FormularioSessao />
+        </section>
+        <section aria-labelledby="lista">
+          <h2 id="lista" className="mb-5 text-2xl font-bold">
+            Sessões e reservas
+          </h2>
+          <ListaSessoes />
+        </section>
+      </div>
     </>
   );
 }
@@ -59,7 +62,7 @@ function ListaSessoes() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-10">
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo
           id="de"
@@ -81,11 +84,9 @@ function ListaSessoes() {
       <EstadoLista consulta={consulta} estaVazia={(d) => d.total === 0} vazia="Nenhuma sessão neste período.">
         {(dados) => (
           <>
-            <ul className="space-y-4">
-              {dados.itens.map((sessao) => (
-                <SessaoDoPainel key={sessao.id} sessao={sessao} />
-              ))}
-            </ul>
+            <ListaPorNoite sessoes={dados.itens} titulo="h3">
+              {(sessao) => <SessaoDoPainel key={sessao.id} sessao={sessao} />}
+            </ListaPorNoite>
             <Paginacao dados={dados} carregando={consulta.isPlaceholderData} aoMudar={setPagina} />
           </>
         )}
@@ -97,24 +98,30 @@ function ListaSessoes() {
 function SessaoDoPainel({ sessao }: { sessao: Sessao }) {
   const [aberta, setAberta] = useState(false);
   const idReservas = useId();
-  return (
-    <Cartao>
-      <ResumoSessao sessao={sessao} nivel="h3" />
-      <p>
-        {sessao.lugaresOcupados} de {sessao.lugares} lugares ocupados ·{' '}
-        <strong>{formatarDolar(sessao.precoHoraCentavos)}</strong> por hora
-      </p>
+  const acoes = (
+    <>
+      <div className="text-sm text-suave tabular-nums">
+        <p>
+          {sessao.lugaresOcupados} de {sessao.lugares} {sessao.lugares === 1 ? 'lugar ocupado' : 'lugares ocupados'}
+        </p>
+        <p>{formatarDolar(sessao.precoHoraCentavos)} por hora</p>
+      </div>
       <Botao
         variante="secundario"
         aria-expanded={aberta}
         aria-controls={idReservas}
         onClick={() => setAberta(!aberta)}
+        className="w-full"
       >
         {aberta ? 'Ocultar reservas' : 'Ver reservas'}
         <span className="sr-only"> de {sessao.alvo}</span>
       </Botao>
+    </>
+  );
+  return (
+    <LinhaSessao sessao={sessao} titulo="h4" reguaNoTopo acoes={acoes}>
       <div id={idReservas}>{aberta && <ReservasDaSessao sessaoId={sessao.id} />}</div>
-    </Cartao>
+    </LinhaSessao>
   );
 }
 
@@ -126,11 +133,13 @@ function ReservasDaSessao({ sessaoId }: { sessaoId: string }) {
       vazia="Ninguém reservou esta sessão ainda."
     >
       {(reservas) => (
-        <ul className="divide-y divide-slate-700 border-t border-slate-700">
+        <ul className="divide-y divide-linha">
           {reservas.map((reserva) => (
-            <li key={reserva.id} className="space-y-2 py-3">
-              <p className="font-medium">{reserva.astronomo.nome}</p>
-              <p className="text-sm break-all text-slate-300">{reserva.astronomo.email}</p>
+            <li key={reserva.id} className={`space-y-3 py-4 @2xl:items-center @2xl:space-y-0 ${COLUNAS}`}>
+              <div className="min-w-0">
+                <p className="font-semibold">{reserva.astronomo.nome}</p>
+                <p className="text-sm break-all text-suave">{reserva.astronomo.email}</p>
+              </div>
               <SituacaoReserva reserva={reserva} de={reserva.astronomo.nome} />
             </li>
           ))}

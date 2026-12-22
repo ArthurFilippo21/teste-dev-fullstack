@@ -19,7 +19,7 @@ function RotaProtegida({ papel }: { papel: Papel }) {
   return (
     <>
       <Cabecalho usuario={login.usuario} />
-      <main className="mx-auto max-w-3xl px-4 py-6">
+      <main id="conteudo" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <Outlet />
       </main>
     </>

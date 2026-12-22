@@ -1,7 +1,7 @@
 import { EstadoLista } from '../componentes/EstadoLista';
-import { ResumoSessao } from '../componentes/ResumoSessao';
+import { LinhaSessao } from '../componentes/LinhaSessao';
 import { SituacaoReserva } from '../componentes/SituacaoReserva';
-import { Cartao, Titulo } from '../componentes/ui';
+import { Titulo } from '../componentes/ui';
 import { useMinhasReservas } from '../consultas';
 
 export function MinhasReservas() {
@@ -14,12 +14,15 @@ export function MinhasReservas() {
         vazia="Você ainda não tem reservas. Escolha uma em Sessões."
       >
         {(reservas) => (
-          <ul className="space-y-4">
+          <ul className="@container">
             {reservas.map((reserva) => (
-              <Cartao key={reserva.id}>
-                <ResumoSessao sessao={reserva.sessao} />
-                <SituacaoReserva reserva={reserva} />
-              </Cartao>
+              <LinhaSessao
+                key={reserva.id}
+                sessao={reserva.sessao}
+                titulo="h2"
+                apagada={reserva.status === 'CANCELADA' || new Date(reserva.sessao.fim) <= new Date()}
+                acoes={<SituacaoReserva reserva={reserva} />}
+              />
             ))}
           </ul>
         )}

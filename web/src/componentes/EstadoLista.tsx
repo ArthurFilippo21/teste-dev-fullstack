@@ -14,8 +14,8 @@ type Props<T> = {
 export function EstadoLista<T>({ consulta, estaVazia, vazia, children }: Props<T>) {
   const { data, isError, error, isFetching, isPending, refetch } = consulta;
   return (
-    <div aria-busy={isFetching} className="space-y-4">
-      {isPending && <p className="text-slate-300">Carregando…</p>}
+    <div aria-busy={isFetching} className="space-y-6">
+      {isPending && <p className="text-lg text-suave">Carregando…</p>}
       {isError && (
         <div className="space-y-3">
           <Aviso tipo="erro">{fraseDoErro(error)}</Aviso>
@@ -25,7 +25,7 @@ export function EstadoLista<T>({ consulta, estaVazia, vazia, children }: Props<T
         </div>
       )}
       {data !== undefined &&
-        (estaVazia(data) ? <p className="text-slate-300">{vazia}</p> : children(data))}
+        (estaVazia(data) ? <p className="max-w-prose text-lg text-suave">{vazia}</p> : children(data))}
     </div>
   );
 }
