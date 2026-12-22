@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Papel {
+  ORGANIZADOR
+  ASTRONOMO
+}
+
+enum StatusReserva {
+  ATIVA
+  CANCELADA
+}
+
+model Observatorio {
+  id      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome    String
+  fuso    String // IANA, ex.: America/New_York
+  sessoes Sessao[]
+
+  @@map("observatorios")
+}
+
+model Usuario {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome      String
+  email     String    @unique // sempre minúsculo
+  senhaHash String    @map("senha_hash")
+  papel     Papel
+  reservas  Reserva[]
+
+  @@map("usuarios")
+}
+
+// Timestamptz é obrigatório: o padrão do Prisma é timestamp sem fuso.
+model Sessao {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  observatorioId    String       @map("observatorio_id") @db.Uuid
+  alvo              String
+  inicio            DateTime     @db.Timestamptz(3)
+  fim               DateTime     @db.Timestamptz(3)
+  lugares           Int
+  precoHoraCentavos Int          @map("preco_hora_centavos")
+  criadaEm          DateTime     @default(now()) @map("criada_em") @db.Timestamptz(3)
+  observatorio      Observatorio @relation(fields: [observatorioId], references: [id])
+  reservas          Reserva[]
+
+  @@unique([id, inicio, fim]) // alvo da FK composta de Reserva
+  @@index([inicio, id])
+  @@map("sessoes")
+}
+
+// inicio e fim são cópias da sessão, garantidas pela FK composta:
+// a exclusion constraint da regra 1 só enxerga colunas da própria tabela.
+model Reserva {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessaoId      String        @map("sessao_id") @db.Uuid
+  astronomoId   String        @map("astronomo_id") @db.Uuid
+  status        StatusReserva @default(ATIVA)
+  valorCentavos Int           @map("valor_centavos")
+  inicio        DateTime      @db.Timestamptz(3)
+  fim           DateTime      @db.Timestamptz(3)
+  criadaEm      DateTime      @default(now()) @map("criada_em") @db.Timestamptz(3)
+  canceladaEm   DateTime?     @map("cancelada_em") @db.Timestamptz(3)
+  sessao        Sessao        @relation(fields: [sessaoId, inicio, fim], references: [id, inicio, fim])
+  astronomo     Usuario       @relation(fields: [astronomoId], references: [id])
+
+  @@index([sessaoId, status])
+  @@index([astronomoId, criadaEm])
+  @@map("reservas")
+}
