@@ -35,6 +35,20 @@ describe('reservas simultâneas', () => {
     expect(await ativas()).toBe(1);
   });
 
+  // Sem o lock do astrônomo, estes INSERTs podem esperar uns pelos outros e o Postgres aborta um deles
+  // por deadlock (40P01), que viraria 500 em vez de 409.
+  it('mesmo astrônomo em oito sessões sobrepostas: uma 201 e sete 409, sem deadlock', async () => {
+    const { auth } = await api.criarUsuario();
+    const sessoes = await Promise.all(
+      Array.from({ length: 8 }, () => api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z')),
+    );
+
+    const { status, codigos } = await disputar(sessoes.map(({ id }) => reservar(id, auth)));
+
+    expect(status).toEqual([201, ...Array(7).fill(409)]);
+    expect(codigos).toEqual(Array(7).fill('SOBREPOSICAO'));
+  });
+
   it.each(RODADAS)('dois astrônomos no último lugar: uma 201 e uma 409 (rodada %i)', async () => {
     const [a, b] = [await api.criarUsuario(), await api.criarUsuario()];
     const sessao = await api.criarSessao('2027-01-10T20:00:00Z', '2027-01-11T02:00:00Z', { lugares: 1 });
