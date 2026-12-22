@@ -3,13 +3,13 @@ import type { FormEvent } from 'react';
 import { api } from '../api';
 import { Aviso, Botao, Campo, Titulo } from '../componentes/ui';
 import { fraseDoErro } from '../mensagens';
-import { iniciarSessao, type SessaoUsuario } from '../sessaoUsuario';
+import { guardarLogin, type LoginAtivo } from '../login';
 
 export function Login() {
   const entrar = useMutation({
     mutationFn: (corpo: { email: string; senha: string }) =>
-      api<SessaoUsuario>('/auth/login', { method: 'POST', corpo }),
-    onSuccess: iniciarSessao,
+      api<LoginAtivo>('/auth/login', { method: 'POST', corpo }),
+    onSuccess: guardarLogin,
   });
 
   function enviar(evento: FormEvent<HTMLFormElement>) {

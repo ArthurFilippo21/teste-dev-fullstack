@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { Papel, Reserva, Sessao } from '../api';
 import { App } from '../App';
-import { iniciarSessao } from '../sessaoUsuario';
+import { guardarLogin } from '../login';
 
 /** Abre o app de verdade (rotas e proteção incluídas) já logado com o papel pedido. */
 export function abrir(caminho: string, papel?: Papel) {
-  if (papel) iniciarSessao({ token: 'token', usuario: { id: 'u1', nome: 'Ana', papel } });
+  if (papel) guardarLogin({ token: 'token', usuario: { id: 'u1', nome: 'Ana', papel } });
   render(
     <MemoryRouter initialEntries={[caminho]}>
       <App />

@@ -1,4 +1,4 @@
-import { encerrarSessao, lerSessao } from './sessaoUsuario';
+import { apagarLogin, lerLogin } from './login';
 
 export type Papel = 'ORGANIZADOR' | 'ASTRONOMO';
 export type Observatorio = { id: string; nome: string; fuso: string };
@@ -40,7 +40,7 @@ export class ErroApi extends Error {
 }
 
 export async function api<T>(caminho: string, opcoes: { method?: 'POST'; corpo?: unknown } = {}): Promise<T> {
-  const token = lerSessao()?.token;
+  const token = lerLogin()?.token;
   let res: Response;
   try {
     res = await fetch(import.meta.env.VITE_API_URL + caminho, {
@@ -58,6 +58,6 @@ export async function api<T>(caminho: string, opcoes: { method?: 'POST'; corpo?:
   const corpo = await res.json().catch(() => null);
   if (res.ok) return corpo as T;
   // Token vencido ou inválido: volta para o login. Só se ainda for o mesmo token do envio.
-  if (res.status === 401 && token && lerSessao()?.token === token) encerrarSessao();
+  if (res.status === 401 && token && lerLogin()?.token === token) apagarLogin();
   throw new ErroApi(res.status, corpo?.codigo ?? 'ERRO', corpo?.mensagem ?? 'Erro inesperado', corpo?.campos);
 }

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router';
-import { encerrarSessao, type SessaoUsuario } from '../sessaoUsuario';
+import { apagarLogin, type LoginAtivo } from '../login';
 import { Botao } from './ui';
 
 const LINKS = {
@@ -10,13 +10,13 @@ const LINKS = {
   ORGANIZADOR: [['/painel', 'Painel']],
 } as const;
 
-export function Cabecalho({ usuario }: { usuario: SessaoUsuario['usuario'] }) {
+export function Cabecalho({ usuario }: { usuario: LoginAtivo['usuario'] }) {
   return (
     <header className="border-b border-slate-700 bg-slate-900">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <span className="font-bold text-amber-300">Céu Remoto</span>
         <span className="ml-auto max-w-40 truncate text-sm text-slate-300">{usuario.nome}</span>
-        <Botao variante="secundario" onClick={encerrarSessao}>
+        <Botao variante="secundario" onClick={apagarLogin}>
           Sair
         </Botao>
         <nav aria-label="Principal" className="flex w-full gap-4">

@@ -2,21 +2,21 @@ import { useSyncExternalStore } from 'react';
 import type { Papel } from './api';
 
 /** Quem está logado neste navegador. */
-export type SessaoUsuario = { token: string; usuario: { id: string; nome: string; papel: Papel } };
+export type LoginAtivo = { token: string; usuario: { id: string; nome: string; papel: Papel } };
 
-const CHAVE = 'ceu-remoto:sessao';
+const CHAVE = 'ceu-remoto:login';
 const ouvintes = new Set<() => void>();
 const avisar = () => ouvintes.forEach((ouvinte) => ouvinte());
 
 let bruto: string | null = null;
-let atual: SessaoUsuario | null = null;
+let atual: LoginAtivo | null = null;
 
-export function lerSessao(): SessaoUsuario | null {
+export function lerLogin(): LoginAtivo | null {
   const novo = localStorage.getItem(CHAVE);
   if (novo !== bruto) {
     bruto = novo;
     try {
-      atual = novo ? (JSON.parse(novo) as SessaoUsuario) : null;
+      atual = novo ? (JSON.parse(novo) as LoginAtivo) : null;
     } catch {
       atual = null;
     }
@@ -24,12 +24,12 @@ export function lerSessao(): SessaoUsuario | null {
   return atual;
 }
 
-export function iniciarSessao(sessao: SessaoUsuario) {
-  localStorage.setItem(CHAVE, JSON.stringify(sessao));
+export function guardarLogin(login: LoginAtivo) {
+  localStorage.setItem(CHAVE, JSON.stringify(login));
   avisar();
 }
 
-export function encerrarSessao() {
+export function apagarLogin() {
   localStorage.removeItem(CHAVE);
   avisar();
 }
@@ -43,4 +43,4 @@ function assinar(ouvinte: () => void) {
   };
 }
 
-export const useSessaoUsuario = () => useSyncExternalStore(assinar, lerSessao);
+export const useLogin = () => useSyncExternalStore(assinar, lerLogin);
