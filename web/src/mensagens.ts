@@ -9,5 +9,9 @@ const FRASES: Record<string, string> = {
   NAO_ENCONTRADO: 'Isso não existe mais. Atualize a página.',
 };
 
-export const fraseDoErro = (erro: unknown) =>
-  (erro instanceof ErroApi && FRASES[erro.codigo]) || 'Algo deu errado. Tente de novo.';
+export function fraseDoErro(erro: unknown): string {
+  const frase =
+    erro instanceof ErroApi &&
+    (erro.codigo === 'VALIDACAO' ? Object.values(erro.campos)[0] : FRASES[erro.codigo]);
+  return frase || 'Algo deu errado. Tente de novo.';
+}

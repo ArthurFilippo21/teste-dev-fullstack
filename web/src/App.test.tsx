@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
-import { abrir, pagina } from './teste/ajuda';
+import { abrir, pagina, reserva } from './teste/ajuda';
 import { servidor, url } from './teste/servidor';
 
 const semSessoes = http.get(url('/sessoes'), () => HttpResponse.json(pagina([])));
@@ -42,4 +42,41 @@ it('login mostra erro claro e, com a senha certa, entra', async () => {
   await usuario.clear(screen.getByLabelText('Senha'));
   await usuario.type(screen.getByLabelText('Senha'), 'certa{Enter}');
   expect(await screen.findByRole('heading', { name: 'Sessões' })).toBeVisible();
+});
+
+it('erro de validação mostra o motivo, não uma frase genérica', async () => {
+  servidor.use(
+    http.post(url('/auth/login'), () =>
+      HttpResponse.json({ codigo: 'VALIDACAO', campos: { email: 'Informe um e-mail válido' } }, { status: 400 }),
+    ),
+  );
+  const usuario = abrir('/login');
+  await usuario.type(screen.getByLabelText('E-mail'), 'ana@teste');
+  await usuario.type(screen.getByLabelText('Senha'), 'x{Enter}');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Informe um e-mail válido');
+});
+
+it('quem entra depois não vê os dados de quem saiu', async () => {
+  let dono = 'Ana';
+  servidor.use(
+    http.get(url('/me/reservas'), async () => {
+      if (dono === 'Ana') return HttpResponse.json([reserva()]);
+      await delay('infinite'); // o que aparecer agora só pode ter vindo do cache
+    }),
+    http.post(url('/auth/login'), () =>
+      HttpResponse.json({ token: 't2', usuario: { id: 'u2', nome: 'Bia', papel: 'ASTRONOMO' } }),
+    ),
+    semSessoes,
+  );
+  const usuario = abrir('/minhas-reservas', 'ASTRONOMO');
+  await screen.findByRole('heading', { name: 'Nebulosa de Órion' });
+
+  dono = 'Bia';
+  await usuario.click(screen.getByRole('button', { name: 'Sair' }));
+  await usuario.type(await screen.findByLabelText('E-mail'), 'bia@teste.dev');
+  await usuario.type(screen.getByLabelText('Senha'), 'x{Enter}');
+  await usuario.click(await screen.findByRole('link', { name: 'Minhas reservas' }));
+
+  expect(await screen.findByText('Carregando…')).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'Nebulosa de Órion' })).not.toBeInTheDocument();
 });
